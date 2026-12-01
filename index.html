@@ -46,6 +46,7 @@ input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-
 .acord-item { border: 2px solid #eee; border-radius: 10px; padding: 12px; position: relative; background: #fafafa; display: flex; flex-direction: column; align-items: center; cursor: grab; }
 .acord-item:hover { box-shadow: 0 6px 15px rgba(0,0,0,.1); border-color: #ccc; }
 .sec-guitarra .acord-item { width: 180px; }
+.sec-guitarra .nom-acord { min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
 .sec-teclat .acord-item { width: 320px; }
 .sec-teclat .acord-item.melodia, .sec-guitarra .acord-item.melodia, .sec-baix .acord-item, .sec-saxo .acord-item { width: 100%; }
 .sec-bateria .acord-item { width: 320px; }
@@ -552,7 +553,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.5</span></p>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.6</span></p>
   </div>
 </div>
 
@@ -944,9 +945,10 @@ function esTab(it) { return it.inst === 'guitarra' && it.tipus === 'tabguit'; }
 function esAcord(it) { return (it.inst === 'guitarra' && !esTab(it)) || (it.inst === 'teclat' && it.tipus !== 'melodia'); }
 function etiquetaItem(it) {
   const p = parseAcord(it.nom);
-  if (powerMode && p && it.inst === 'guitarra' && !esTab(it) && p.qual !== '5') {
-    const p5 = parseAcord(p.lletra + p.alt + '5');
-    if (p5) return p5.etiqueta + (it.sona ? ` · sona ${it.sona}` : '');
+  if (powerMode && p && it.inst === 'guitarra' && !esTab(it)) {
+    // «Lab5 (Lab power chord)» a cada targeta és massa llarg: parteix el títol
+    // en dues línies i desquadra la fila. En power chord n'hi ha prou amb el nom.
+    return `${p.lletra}${p.alt}5 (${NOM_CAT[p.lletra]}${p.alt})` + (it.sona ? ` · sona ${it.sona}` : '');
   }
   return (p ? p.etiqueta : (it.nom || '')) + (it.sona ? ` · sona ${it.sona}` : '');
 }
@@ -987,6 +989,19 @@ function textMascara(m) { return m.map(x => x ? '1' : '0').join(''); }
 function taparDeItem(it) { return ignorarTapades ? '000000' : (it && it.tapar) || '000000'; }
 function teTapades(it) { return mascaraTapar(it && it.tapar).some(Boolean); }
 function hiHaTapades() { return items.some(i => i.inst === 'guitarra' && teTapades(i)); }
+// En power chord, el Sol i el Sol menor són el mateix acord: si no, sortirien
+// dues targetes iguals. Els amaguem del full, però no els esborrem de la cançó.
+function guitarraVisible(llista) {
+  if (!powerMode) return llista;
+  const vistos = new Set();
+  return llista.filter(it => {
+    const pos = posicioPowerItem(it);
+    if (!pos) return true;
+    const k = pos.corda + ':' + pos.trast;
+    if (vistos.has(k)) return false;
+    vistos.add(k); return true;
+  });
+}
 function potTriarCordes(it) {
   // amb power chords el dibuix ja només fa servir dues o tres cordes
   if (powerMode) return false;
@@ -1240,7 +1255,7 @@ function renderTot() {
   const cont = $('seccions');
   cont.innerHTML = '';
   Object.keys(INSTRUMENTS).forEach(inst => {
-    const llista = items.filter(i => i.inst === inst);
+    const llista = inst === 'guitarra' ? guitarraVisible(items.filter(i => i.inst === inst)) : items.filter(i => i.inst === inst);
     if (!llista.length) return;
     const sec = document.createElement('div');
     sec.className = 'seccio-embolcall';
@@ -1286,7 +1301,8 @@ function reordenar(graella) {
   const ordre = Array.from(graella.children).map(c => Number(c.dataset.id));
   const altres = items.filter(i => i.inst !== inst);
   const aquests = ordre.map(trobarItem).filter(Boolean);
-  items = [...altres, ...aquests];
+  const amagats = items.filter(i => i.inst === inst && !aquests.includes(i));   // els que no es veuen (power chords repetits)
+  items = [...altres, ...aquests, ...amagats];
   renderTot();
 }
 
@@ -1836,7 +1852,7 @@ function construirPagines() {
     return;
   }
   const colors = mapaColors();
-  paginesGuitarra(items.filter(i => i.inst === 'guitarra' && !esTab(i)), colors);
+  paginesGuitarra(guitarraVisible(items.filter(i => i.inst === 'guitarra' && !esTab(i))), colors);
   paginesFlux(items.filter(esTab), 'guitarra');
   paginesTeclat(items.filter(i => i.inst === 'teclat' && i.tipus !== 'melodia'), colors);
   paginesFlux(items.filter(i => i.inst === 'teclat' && i.tipus === 'melodia'), 'teclat');
