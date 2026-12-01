@@ -465,6 +465,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
         <button class="btn-accio btn-outline" style="color:#17a2b8;border-color:#17a2b8" onclick="obrirEditorGuitarra()">Dibuixar acord</button>
         <button class="btn-accio btn-outline" style="color:#6f42c1;border-color:#6f42c1" onclick="obrirEditorTab('guitarra')">Escriure tablatura</button>
         <div class="tapar-resum"><span>Celleta:</span><select id="opt-celleta" onchange="canviarCelleta(this.value)" style="width:auto;padding:4px 6px"></select></div>
+        <div class="tapar-resum"><span>Power chords:</span><select id="opt-power" onchange="canviarPower(this.value)" style="width:auto;padding:4px 6px">
+          <option value="">No, acords sencers</option>
+          <option value="diag">Diagrama</option>
+          <option value="num">Només el trast</option>
+          <option value="tots">Diagrama i trast</option>
+        </select></div>
+        <label class="check" id="power-sisena-wrap" style="display:none"><input type="checkbox" id="opt-power-6" checked onchange="powerSisena=this.checked;renderTot()"> Tot a la 6a corda</label>
         <p class="ajuda" id="celleta-ajuda" style="display:none;margin:0">Escriu els acords <b>reals</b> (els que sonen). La guitarra mostrarà la posició que s'ha de tocar amb la celleta.</p>
         <div class="tapar-resum"><span id="tapar-text">Cap acord amb cordes tapades</span></div>
         <p class="ajuda" style="margin:0">Sota cada acord hi ha les sis cordes (<b>E A D G B e</b>): clica les que no es toquen i quedaran tapades <b>només en aquell acord</b>.</p>
@@ -545,7 +552,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.4</span></p>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.5</span></p>
   </div>
 </div>
 
@@ -935,7 +942,14 @@ function clauItem(it) { const n = it.sona || it.nom; const p = parseAcord(n); re
 function clauForma(it) { const p = parseAcord(it.nom); return p ? p.clau : 'txt:' + String(it.nom || '').toLowerCase(); }
 function esTab(it) { return it.inst === 'guitarra' && it.tipus === 'tabguit'; }
 function esAcord(it) { return (it.inst === 'guitarra' && !esTab(it)) || (it.inst === 'teclat' && it.tipus !== 'melodia'); }
-function etiquetaItem(it) { const p = parseAcord(it.nom); return (p ? p.etiqueta : (it.nom || '')) + (it.sona ? ` · sona ${it.sona}` : ''); }
+function etiquetaItem(it) {
+  const p = parseAcord(it.nom);
+  if (powerMode && p && it.inst === 'guitarra' && !esTab(it) && p.qual !== '5') {
+    const p5 = parseAcord(p.lletra + p.alt + '5');
+    if (p5) return p5.etiqueta + (it.sona ? ` · sona ${it.sona}` : '');
+  }
+  return (p ? p.etiqueta : (it.nom || '')) + (it.sona ? ` · sona ${it.sona}` : '');
+}
 function mapaColors() {
   const mapa = {}; let i = 0;
   const ton = typeof tonalitatEfectiva === 'function' ? tonalitatEfectiva() : null;
@@ -974,6 +988,8 @@ function taparDeItem(it) { return ignorarTapades ? '000000' : (it && it.tapar) |
 function teTapades(it) { return mascaraTapar(it && it.tapar).some(Boolean); }
 function hiHaTapades() { return items.some(i => i.inst === 'guitarra' && teTapades(i)); }
 function potTriarCordes(it) {
+  // amb power chords el dibuix ja només fa servir dues o tres cordes
+  if (powerMode) return false;
   return it.inst === 'guitarra' && !esTab(it) && (it.tipus !== 'img' || !!dadesGuitarraCataleg(it.fitxer));
 }
 function controlCordes(it) {
@@ -1002,16 +1018,37 @@ function actualitzarResumTapar() {
 }
 
 // Power chord de guitarra: arrel a la 6a corda (dits 1, 3, 4)
-function powerChordGuitarra(p) {
-  const nuts = ['', '', '', 'X', 'X', 'X'];
+/* Power chords. Normalment es toquen tots amb l'arrel a la 6a corda; si el
+   trast se'n va massa amunt es pot passar a la 5a (opció «Tot a la 6a corda»). */
+function posicioPower(semi, sempreSisena) {
+  const f6 = (semi - 4 + 12) % 12;                 // arrel a la 6a corda (Mi)
+  if (sempreSisena !== false || f6 <= 7) return { corda: 6, trast: f6 };
+  return { corda: 5, trast: (semi - 9 + 12) % 12 };
+}
+function powerChordGuitarra(p, pos) {
+  pos = pos || posicioPower(p.semi, true);
+  const c0 = pos.corda === 5 ? 1 : 0;              // columna on va l'arrel
+  const nuts = ['', '', '', '', '', ''].map((v, i) => (i < c0 || i > c0 + 2) ? 'X' : '');
   const dots = Array(30).fill('');
-  let fret = (p.semi - 4 + 12) % 12;
-  if (fret === 0) {                 // E5 a l'aire
-    nuts[0] = 'O'; dots[1 * 6 + 1] = '1'; dots[1 * 6 + 2] = '2';
+  if (pos.trast === 0) {                           // corda a l'aire
+    nuts[c0] = 'O';
+    dots[1 * 6 + c0 + 1] = '1'; dots[1 * 6 + c0 + 2] = '2';
     return { fretStart: 1, nuts, dots };
   }
-  dots[0] = '1'; dots[2 * 6 + 1] = '3'; dots[2 * 6 + 2] = '4';
-  return { fretStart: fret, nuts, dots };
+  dots[c0] = '1'; dots[2 * 6 + c0 + 1] = '3'; dots[2 * 6 + c0 + 2] = '4';
+  return { fretStart: pos.trast, nuts, dots };
+}
+// Vista «només el trast»: el número ben gros i la corda a sota
+function svgPowerNumero(pos) {
+  const aire = pos.trast === 0;
+  return `<svg class="svg-diag" viewBox="0 0 186 228" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">`
+    + `<rect x="16" y="34" width="154" height="150" rx="18" fill="#fff" stroke="#000" stroke-width="3.5"/>`
+    + `<text x="93" y="${aire ? 140 : 152}" font-size="${aire ? 72 : 108}" font-weight="bold" text-anchor="middle">${aire ? 'aire' : pos.trast}</text>`
+    + `<text x="93" y="212" font-size="21" text-anchor="middle">${pos.corda}a corda</text>`
+    + `</svg>`;
+}
+function textPower(pos) {
+  return (pos.trast === 0 ? 'corda a l\'aire' : ordinalTraste(pos.trast) + ' trast') + ' · ' + pos.corda + 'a corda';
 }
 /* Per sonar acceptem acords que no tenim en diagrama (G7, A-7, Csus4, B°…):
    la triada surt de l'acord bàsic i l'extensió hi afegeix la nota que toca.
@@ -1053,6 +1090,17 @@ function omplirSelectsCelleta() {
   ['opt-celleta', 'est-celleta'].forEach(id => { const e = document.getElementById(id); if (e) { e.innerHTML = opts; e.value = String(celleta || 0); } });
 }
 let celleta = 0;
+let powerMode = '', powerSisena = true;
+function canviarPower(v) {
+  powerMode = ['diag', 'num', 'tots'].includes(v) ? v : '';
+  $('opt-power').value = powerMode;
+  $('power-sisena-wrap').style.display = powerMode ? 'flex' : 'none';
+  renderTot();
+}
+function posicioPowerItem(it) {
+  const p = parseAcord(it.nom) || arrelAcord(it.nom);
+  return p ? posicioPower(p.semi, powerSisena) : null;
+}
 const NOMS_TRANSP = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 function ordinalTraste(n) { n = +n; return n + (n === 1 || n === 3 ? 'r' : n === 2 ? 'n' : n === 4 ? 't' : 'è'); }
 function transposarNom(nom, n) {             // transposa un acord escrit (manté el sufix: -, 7, /E…)
@@ -1155,6 +1203,13 @@ function contingut(it) {
   if (it.inst === 'guitarra' && it.tipus === 'tabguit') {
     div.innerHTML = svgBaixRitme(it);
     div.dataset.tab = '1';
+  } else if (it.inst === 'guitarra' && powerMode && posicioPowerItem(it)) {
+    const pos = posicioPowerItem(it);
+    if (powerMode === 'num') div.innerHTML = svgPowerNumero(pos);
+    else {
+      div.innerHTML = svgGuitarra(powerChordGuitarra({ semi: (parseAcord(it.nom) || arrelAcord(it.nom)).semi }, pos), taparDeItem(it));
+      if (powerMode === 'tots') div.insertAdjacentHTML('beforeend', `<div class="nota-acord">${textPower(pos)}</div>`);
+    }
   } else if (it.inst === 'guitarra') {
     const dc = it.tipus === 'img' ? dadesGuitarraCataleg(it.fitxer) : it;
     if (!dc) div.appendChild(imatgeRetallada(`img/${it.fitxer}.png`, 'guitarra'));
@@ -4263,7 +4318,7 @@ function estatActual() {
   return {
     versio: 2, nivell: nivellCanco, idioma: idiomaCanco, titol: $('titolInput').value, artista: $('artistaInput').value, acords: $('acordsInput').value, ordre: $('ordreInput').value,
     marcaPeu: $('marcaPeuInput').value, marca: $('opt-marca').value, marcaPropia: marcaPropia,
-    opcions: { ordre: $('opt-ordre').checked, ilustracio: $('opt-ilustracio').checked, colors: $('opt-colors').checked, inst: $('opt-inst').checked, pal: $('opt-pal').checked, ritmica: $('opt-ritmica').checked, celleta: celleta, taparDoble: $('opt-tapar-doble').checked },
+    opcions: { ordre: $('opt-ordre').checked, ilustracio: $('opt-ilustracio').checked, colors: $('opt-colors').checked, inst: $('opt-inst').checked, pal: $('opt-pal').checked, ritmica: $('opt-ritmica').checked, celleta: celleta, taparDoble: $('opt-tapar-doble').checked, power: powerMode, power6: powerSisena },
     items: items.map(({ id, ...resta }) => resta),
     estructura: estructura, mode: modeActual
   };
@@ -4282,6 +4337,8 @@ function carregarEstat(e) {
   $('opt-ilustracio').checked = o.ilustracio !== false;
   celleta = parseInt(o.celleta) || 0; omplirSelectsCelleta(); $('celleta-ajuda').style.display = celleta ? 'block' : 'none';
   $('opt-tapar-doble').checked = !!o.taparDoble;
+  powerSisena = o.power6 !== false; $('opt-power-6').checked = powerSisena;
+  canviarPower(o.power || '');
   estructura = Object.assign(estBuida(), e.estructura || {});
   const codisArreglats = netejarEntitatsEstructura(estructura);
   $('marcaPeuEst').value = $('marcaPeuInput').value;
@@ -4478,6 +4535,7 @@ function netejarTot() {
   items = [];
   estructura = estBuida(); $('marcaPeuEst').value = ''; if (modeActual === 'est') estRender();
   actualitzarResumTapar();
+  canviarPower('');
   nivellCanco = ''; idiomaCanco = '';
   celleta = 0; omplirSelectsCelleta(); $('celleta-ajuda').style.display = 'none';
   ['titolInput', 'artistaInput', 'acordsInput', 'ordreInput'].forEach(id => $(id).value = '');
