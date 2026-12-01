@@ -364,6 +364,10 @@ body:not(.mode-est) .nomes-est { display: none !important; }
 .pv-acords span { flex: 1; font-family: 'Times New Roman', serif; font-size: 13pt; padding: 1mm 1.5mm; border-right: 0.5mm solid #555; border-bottom: 0.5mm solid #555; min-height: 7mm; }
 .pv-acords span.buida { background: #fff; border-color: transparent; }
 .pv-veu { flex: 1; padding: 2mm 2mm 3mm; white-space: pre-wrap; font-size: 10pt; line-height: 1.3; min-height: 10mm; }
+.pv-veu.veu-2col { column-count: 2; }
+.pv-veu.veu-3col { column-count: 3; }
+.pv-veu.veu-2col, .pv-veu.veu-3col { column-gap: 7mm; column-rule: 0.2mm solid #ddd; }
+.pv-liniaveu { break-inside: avoid; page-break-inside: avoid; }
 
 /* =========================================================
    IMATGE DE MARCA ROCKIN (com rockin.cat i l'Entrenament auditiu)
@@ -541,7 +545,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.3</span></p>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.4</span></p>
   </div>
 </div>
 
@@ -3716,6 +3720,26 @@ function infoLletra(format, pagines) {
   el.style.color = pagines === 1 ? '' : '#b35c00';
 }
 function estCanviarColumnes() { estLlegirCamps(); programarPagines(); desar(); }
+/* La veu d'una part sol ser una columna estreta de versos curts que deixa
+   mitja fila buida. Si hi ha prou línies i no se'n parteix cap, la repartim
+   en dues o tres columnes: el bloc queda la meitat d'alt i al full hi caben
+   més parts. */
+function posarVeu(bloc, text) {
+  const v = bloc.querySelector('.pv-veu'); if (!v) return;
+  const linies = String(text || '').replace(/\r/g, '').split('\n');
+  v.classList.remove('veu-2col', 'veu-3col');
+  v.style.columnCount = '';
+  if (linies.length < 6) { v.textContent = linies.join('\n'); return; }
+  v.innerHTML = linies.map(l => `<div class="pv-liniaveu">${l.trim() ? esc(l) : '&nbsp;'}</div>`).join('');
+  const parteix = () => [...v.querySelectorAll('.pv-liniaveu')].some(el => el.getBoundingClientRect().height > alt1 * 1.6);
+  const alt1 = v.querySelector('.pv-liniaveu').getBoundingClientRect().height || 1;
+  const proves = linies.length >= 12 ? ['veu-3col', 'veu-2col'] : ['veu-2col'];
+  for (const cls of proves) {
+    v.classList.add(cls);
+    if (!parteix()) return;            // cap vers no s'ha partit: ens hi quedem
+    v.classList.remove(cls);
+  }
+}
 function voltesPart(p) { const n = parseInt(p && p.voltes) || 1; return Math.max(1, Math.min(16, n)); }
 function blocPart(p, ton, opt = {}) {
   const d = document.createElement('div');
@@ -3732,7 +3756,8 @@ function blocPart(p, ton, opt = {}) {
   d.innerHTML = `
     <div class="pv-fila pv-cap"><div class="pv-etiq">${esc(p.nom)}${opt.cont ? ' <span style="font-weight:normal">(cont.)</span>' : ''}</div><div class="pv-voltes">${!opt.cont && voltesPart(p) > 1 ? '× ' + voltesPart(p) : ''}</div></div>
     ${acordsHtml}
-    <div class="pv-fila"><div class="pv-etiq fluix">Veu</div><div class="pv-veu">${esc(veu)}</div></div>`;
+    <div class="pv-fila"><div class="pv-etiq fluix">Veu</div><div class="pv-veu"></div></div>`;
+  d.dataset.veu = veu;
   return d;
 }
 function paginesEstructura(num) {
@@ -3758,25 +3783,26 @@ function paginesEstructura(num) {
       const opt = { veu: linies.join('\n'), senseAcords: !primer, cont: !primer };
       const b = blocPart(p, ton, opt);
       cos.appendChild(b);
+      posarVeu(b, b.dataset.veu);
       if (!desborda()) break;
       // No hi cap sencera: posem aquí tantes línies de la veu com hi càpiguen
       let cap = 0;
       for (let n = linies.length - 1; n >= 1; n--) {
-        b.querySelector('.pv-veu').textContent = linies.slice(0, n).join('\n');
+        posarVeu(b, linies.slice(0, n).join('\n'));
         if (!desborda()) { cap = n; break; }
       }
       // si el tros és massa petit (o són acords sols), passem la part sencera a la pàgina següent
       if (cap >= 3 && linies.length - cap >= 2) {
         // tallem millor en una línia en blanc (entre estrofes) si n'hi ha una a prop
         for (let k = cap; k > Math.max(2, cap - 6); k--) if (!linies[k - 1].trim()) { cap = k - 1; break; }
-        b.querySelector('.pv-veu').textContent = linies.slice(0, cap).join('\n');
+        posarVeu(b, linies.slice(0, cap).join('\n'));
         linies = linies.slice(cap);
         while (linies.length && !linies[0].trim()) linies.shift();
         nova(false);
         primer = false;
         continue;
       }
-      b.querySelector('.pv-veu').textContent = linies.join('\n');
+      posarVeu(b, linies.join('\n'));
       if (parts() > 1) {
         cos.removeChild(b);
         nova(false);
