@@ -435,11 +435,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
   <div class="sidebar-content">
     <div class="grup-control">
       <label for="titolInput">Títol de la cançó</label>
-      <input type="text" id="titolInput" placeholder="Escriu el títol" autocomplete="off" oninput="actualitzarCapcalera()">
+      <input type="text" id="titolInput" placeholder="Escriu el títol" autocomplete="off" oninput="if(arreglarEntitats(this))avisEntitats();actualitzarCapcalera()">
     </div>
     <div class="grup-control">
       <label for="artistaInput">Grup / artista</label>
-      <input type="text" id="artistaInput" placeholder="Escriu el grup o artista" autocomplete="off" oninput="actualitzarCapcalera()">
+      <input type="text" id="artistaInput" placeholder="Escriu el grup o artista" autocomplete="off" oninput="if(arreglarEntitats(this))avisEntitats();actualitzarCapcalera()">
     </div>
     <button class="btn-accio" style="background:#0ca678" onclick="obrirImportar()">Importar acords i lletra</button>
     <div class="nomes-diag" style="display:flex;flex-direction:column;gap:14px">
@@ -538,6 +538,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01</span></p>
   </div>
 </div>
 
@@ -3815,20 +3816,43 @@ function periodeMinim(seq) {
 // desfèiem els codis numèrics i quatre de concrets; ara els desfem tots,
 // deixant que el navegador mateix els tradueixi.
 function textTeEntitats(t) { return /&(#\d+|#x[0-9a-f]+|[a-zA-Z][a-zA-Z0-9]{1,31});/.test(String(t || '')); }
-function desferEntitatsText(t) {
-  const txt = String(t || '');
-  if (!textTeEntitats(txt)) return txt;
+function desferEntitatsUnCop(txt) {
   try {
     const caixa = document.createElement('textarea');
     caixa.innerHTML = txt.replace(/</g, '&lt;');     // dins d'un textarea res no s'interpreta com a etiqueta
-    return caixa.value.replace(/\u00a0/g, ' ');     // els espais durs passen a espais normals
+    return caixa.value;
   } catch (e) {
     return txt.replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
       .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
       .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
   }
 }
+function desferEntitatsText(t) {
+  let txt = String(t || '');
+  // De vegades el text ve escrit dues vegades (&amp;eacute;): desfent-ho un sol
+  // cop encara quedaria «&eacute;» a la vista, així que ho repetim fins que para.
+  for (let i = 0; i < 4 && textTeEntitats(txt); i++) {
+    const nou = desferEntitatsUnCop(txt);
+    if (nou === txt) break;
+    txt = nou;
+  }
+  return txt.replace(/\u00a0/g, ' ');               // els espais durs passen a espais normals
+}
 // Arregla el text d'un camp on s'acaba d'enganxar. Torna cert si l'ha tocat.
+// Les cançons desades abans d'aquest arranjament porten els codis a dins:
+// en obrir-les, les netegem igual.
+function netejarEntitatsEstructura(est) {
+  if (!est) return false;
+  let tocat = false;
+  const net = v => { const n = desferEntitatsText(v); if (n !== v) tocat = true; return n; };
+  if (textTeEntitats(est.lletra)) est.lletra = net(est.lletra);
+  (est.parts || []).forEach(p => {
+    if (textTeEntitats(p.veu)) p.veu = net(p.veu);
+    if (textTeEntitats(p.nom)) p.nom = net(p.nom);
+  });
+  if (textTeEntitats(est.estil)) est.estil = net(est.estil);
+  return tocat;
+}
 function arreglarEntitats(el) {
   if (!el || !textTeEntitats(el.value)) return false;
   const net = desferEntitatsText(el.value);
@@ -4177,7 +4201,7 @@ function estatActual() {
 }
 function carregarEstat(e) {
   if (!e || !Array.isArray(e.items)) return false;
-  $('titolInput').value = e.titol || ''; $('artistaInput').value = e.artista || '';
+  $('titolInput').value = desferEntitatsText(e.titol || ''); $('artistaInput').value = desferEntitatsText(e.artista || '');
   nivellCanco = NIVELLS.includes(String(e.nivell)) ? String(e.nivell) : '';
   idiomaCanco = normalitzarIdioma(e.idioma);
   $('acordsInput').value = e.acords || ''; $('ordreInput').value = e.ordre || '';
@@ -4190,6 +4214,7 @@ function carregarEstat(e) {
   celleta = parseInt(o.celleta) || 0; omplirSelectsCelleta(); $('celleta-ajuda').style.display = celleta ? 'block' : 'none';
   $('opt-tapar-doble').checked = !!o.taparDoble;
   estructura = Object.assign(estBuida(), e.estructura || {});
+  const codisArreglats = netejarEntitatsEstructura(estructura);
   $('marcaPeuEst').value = $('marcaPeuInput').value;
   estRender();                     // escriu també to, mode, estil, tempo i lletra
   if (e.mode === 'est' || e.mode === 'diag') canviarMode(e.mode);
@@ -4201,6 +4226,7 @@ function carregarEstat(e) {
   if (llegat) items.forEach(it => { if (it.inst === 'guitarra' && !it.tapar) it.tapar = textMascara(mascaraTapar(llegat)); });
   $('titolMostrat').innerText = textCapcalera() || 'TÍTOL DE LA CANÇÓ';
   renderTot();
+  if (codisArreglats) avisEntitats();
   return true;
 }
 let ultimaSessio = null;
