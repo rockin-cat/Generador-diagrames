@@ -541,7 +541,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.2</span></p>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.3</span></p>
   </div>
 </div>
 
@@ -1242,7 +1242,10 @@ function svgGuitarra(d, tapades) {
   for (let r = 0; r <= 5; r++) s += `<line x1="${x0}" y1="${y0 + r * dy}" x2="${xs(5)}" y2="${y0 + r * dy}" stroke="#000" stroke-width="1.6"/>`;
   for (let c = 0; c < 6; c++) s += `<line x1="${xs(c)}" y1="${y0}" x2="${xs(c)}" y2="${y0 + 5 * dy}" stroke="#000" stroke-width="1.6"/>`;
   if (fs <= 1) s += `<rect x="${x0 - 1}" y="${y0 - 6}" width="${5 * dx + 2}" height="7" fill="#000"/>`;
-  else s += `<text x="${xs(5) + 8}" y="${y0 + dy / 2 + 7}" font-size="19">${fs}fr</text>`;
+  // El número de trast anava enganxat al mànec: quan hi ha cejilla, la barra
+  // negra arriba fins a xs(5)+9 i el text hi topava. Ara va alineat a la dreta
+  // del dibuix, amb un pam d'aire, i hi caben també els trasts de dos dígits.
+  else s += `<text x="183" y="${y0 + dy / 2 + 6}" font-size="15" text-anchor="end">${fs}fr</text>`;
   (d.nuts || []).forEach((v, c) => {
     const x = xs(c), y = y0 - 18;
     const tapada = tap[c];
