@@ -3255,6 +3255,7 @@ function canviarMode(m) {
 function estLlegirCamps() {
   estructura.to = $('est-to').value; estructura.mode = $('est-mode').value;
   estructura.estil = $('est-estil').value; estructura.tempo = $('est-tempo').value;
+  if (arreglarEntitats($('est-lletra'))) { avisEntitats(); estPintarEstrofes(); }
   estructura.lletra = $('est-lletra').value;
   estructura.lletraCols = $('est-lletra-cols').value;
 }
@@ -3513,7 +3514,7 @@ function estRender() {
     d.querySelector('.est-acords').oninput = e => { p.acords = e.target.value; p.compassos = barsDeText(p.acords); estPintarGraus(); estPintarCompassos(i); desar(); };
     d.querySelector('.est-acords').onchange = () => renderTot();
     const ajustar = t => { t.style.height = 'auto'; t.style.height = Math.max(90, t.scrollHeight + 4) + 'px'; };
-    d.querySelector('.est-veu').oninput = e => { p.veu = e.target.value; ajustar(e.target); desar(); };
+    d.querySelector('.est-veu').oninput = e => { if (arreglarEntitats(e.target)) avisEntitats(); p.veu = e.target.value; ajustar(e.target); desar(); };
     requestAnimationFrame(() => ajustar(d.querySelector('.est-veu')));
     d.querySelector('.est-estrofa').onchange = e => {
       const ps = paragrafsLletra(), k = e.target.value;
@@ -3809,11 +3810,35 @@ function periodeMinim(seq) {
   }
   return seq;
 }
+// Les lletres copiades d'Ultimate Guitar o de Cifra Club sovint porten els
+// accents escrits com a codi HTML (&eacute; en comptes de é). Abans només
+// desfèiem els codis numèrics i quatre de concrets; ara els desfem tots,
+// deixant que el navegador mateix els tradueixi.
+function textTeEntitats(t) { return /&(#\d+|#x[0-9a-f]+|[a-zA-Z][a-zA-Z0-9]{1,31});/.test(String(t || '')); }
 function desferEntitatsText(t) {
-  return String(t || '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
-    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+  const txt = String(t || '');
+  if (!textTeEntitats(txt)) return txt;
+  try {
+    const caixa = document.createElement('textarea');
+    caixa.innerHTML = txt.replace(/</g, '&lt;');     // dins d'un textarea res no s'interpreta com a etiqueta
+    return caixa.value.replace(/\u00a0/g, ' ');     // els espais durs passen a espais normals
+  } catch (e) {
+    return txt.replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
+      .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+  }
 }
+// Arregla el text d'un camp on s'acaba d'enganxar. Torna cert si l'ha tocat.
+function arreglarEntitats(el) {
+  if (!el || !textTeEntitats(el.value)) return false;
+  const net = desferEntitatsText(el.value);
+  if (net === el.value) return false;
+  const pos = el.selectionStart;
+  el.value = net;
+  try { el.setSelectionRange(Math.min(pos, net.length), Math.min(pos, net.length)); } catch (e) { }
+  return true;
+}
+function avisEntitats() { avis('✅ He arreglat els accents que venien escrits com a codi (&eacute; → é).', 6000); }
 function analitzarXifrat(text) {
   text = desferEntitatsText(text);
   const alias = {};                     // marques numerades (1a), 2)…) → nom de la part
