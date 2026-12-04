@@ -293,9 +293,6 @@ body:not(.mode-est) .nomes-est { display: none !important; }
 .est-grau small { display: block; font-size: 10px; font-weight: normal; opacity: .75; }
 #est-lletra { width: 100%; min-height: 260px; font-family: inherit; font-size: 14px; line-height: 1.45; padding: 12px; border: 1px solid #ccc; border-radius: 6px; resize: vertical; }
 .est-afegir { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
-.est-so-sep { width: 1px; align-self: stretch; background: var(--rk-linia, #e2ddd3); }
-.est-so-vel { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.est-so-vel select { width: auto; padding: 4px 6px; }
 .est-reproductor { align-items: center; gap: 14px; flex-wrap: wrap; background: var(--rk-suau, #f4f1ea); border: 1px solid var(--rk-linia, #e2ddd3); border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; }
 .est-part.sonant .est-part-cap { background: #17a2b8; }
 .cmp-cel.sonant { outline: 3px solid #17a2b8; outline-offset: -3px; }
@@ -556,7 +553,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-04.1</span></p>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-04.2</span></p>
   </div>
 </div>
 
@@ -608,14 +605,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-baix" checked> Baix</label>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-bateria" checked> Bateria</label>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-metronom"> Metrònom</label>
-        <span class="est-so-sep" aria-hidden="true"></span>
-        <label class="check" style="text-transform:none" title="Un compàs de claqueta abans de començar"><input type="checkbox" id="est-so-compte" checked> Compte enrere</label>
-        <label class="check" style="text-transform:none" title="En acabar, torna a començar sense tallar el ritme"><input type="checkbox" id="est-so-bucle"> Repetir</label>
-        <label class="est-so-vel" style="text-transform:none">Velocitat
-          <select id="est-so-vel" onchange="estCanviVelocitat()">
-            <option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option>
-            <option value="100" selected>100%</option><option value="110">110%</option>
-          </select></label>
         <span class="ajuda" id="est-so-info"></span><span class="ajuda" id="est-so-kit"></span>
       </div>
       <div class="est-afegir"><b style="font-size:13px">Afegir part:</b>
@@ -3245,7 +3234,7 @@ function copRedoble(k, nPassos) {
   if (k === nPassos - 1) return 'T2';
   return (k - inici) < n4 / 2 ? 'SN' : 'T1';
 }
-// Tots els esdeveniments d'una passada (sense claqueta ni repeticions)
+// Tots els esdeveniments d'una passada
 function esdevenimentsEstructura(nomesPart) {
   const ev = [];
   const dur = duradaCompas(), polsos = tempsPerCompas(), durPols = dur / polsos;
@@ -3278,34 +3267,16 @@ function esdevenimentsEstructura(nomesPart) {
   });
   return { ev, total: t, pat, base };
 }
-// La passada sencera tal com sonarà: claqueta d'un compàs, i la cançó repetida
-// prou vegades perquè «Repetir» no talli el ritme en tornar a començar.
-function programaEstructura(nomesPart, ambCompte) {
+// La passada sencera tal com sonarà: la cançó (o la part) un sol cop, amb una marca al final.
+function programaEstructura(nomesPart) {
   const una = esdevenimentsEstructura(nomesPart);
-  const ev = [];
-  if (!una.total) return { ...una, ev };
-  const dur = duradaCompas(), polsos = tempsPerCompas();
-  let t = 0;
-  if (ambCompte) {
-    for (let k = 0; k < polsos; k++) ev.push({ time: k * dur / polsos, claqueta: k === 0 });
-    t = dur;
-  }
-  const notes = una.ev.length || 1;
-  const vegades = Math.max(1, Math.min(40, Math.floor(3000 / notes)));   // prou per assajar una bona estona sense carregar el navegador
-  for (let v = 0; v < vegades; v++) {
-    una.ev.forEach(e => ev.push({ ...e, time: t + e.time }));
-    t += una.total;
-    ev.push({ time: t - 0.002, frontera: true, final: v === vegades - 1 });
-  }
-  return { ...una, ev, vegades, inici: ambCompte ? dur : 0 };
+  if (!una.total) return { ...una, ev: [] };
+  return { ...una, ev: [...una.ev, { time: una.total - 0.002, final: true }] };
 }
-function factorVelocitat() { const v = parseInt(($('est-so-vel') || {}).value) || 100; return Math.max(.4, Math.min(1.3, v / 100)); }
-function estCanviVelocitat() { if (isEstPlaying) Tone.Transport.bpm.value = 120 * factorVelocitat(); estInfoSo(); }
 let estAcabant = false, estInfoBase = null;
 function estInfoSo() {
   const el = $('est-so-info'); if (!el || !estInfoBase) return;
-  const bpm = Math.round((parseInt(estructura.tempo) || 100) * factorVelocitat());
-  el.textContent = `Base de ${estInfoBase.base.nom} · bateria: ${estInfoBase.pat.nom} · ${bpm} bpm · `;
+  el.textContent = `Base de ${estInfoBase.base.nom} · bateria: ${estInfoBase.pat.nom} · ${parseInt(estructura.tempo) || 100} bpm · `;
 }
 function togglePlayEstructura(nomesPart) {
   if (!audioDisponible()) return;
@@ -3316,32 +3287,27 @@ function togglePlayEstructura(nomesPart) {
     carregarPiano(); crearDrums(); carregarBateriaReal();
     const piano = instrumentMelodia(), baix = instrumentBaix();
     if (!synthMetronom) { synthMetronom = new Tone.MembraneSynth().connect(sortida()); synthMetronom.volume.value = -16; }
-    const prog = programaEstructura(nomesPart, $('est-so-compte').checked);
+    const prog = programaEstructura(nomesPart);
     if (!prog.ev.length) { alert('Aquesta part no té acords.'); return; }
     estAcabant = false;
     const sona = id => $(id).checked;
-    Tone.Transport.bpm.value = 120;                 // els temps van en segons: es programen a 120 i després s'escala
+    Tone.Transport.bpm.value = 120;                 // els temps van en segons
     estTonePart = new Tone.Part((time, e) => {
       if (estAcabant) return;
-      const f = factorVelocitat();
-      if (e.frontera) {                             // final d'una passada: seguim només si «Repetir» està marcat
-        if (e.final || !sona('est-so-bucle')) {
-          estAcabant = true;
-          if (sona('est-so-bateria')) tocarBateria('BD', time + 0.002);
-          const aquesta = estTonePart;                // si mentrestant n'han engegat una altra, no l'aturem
-          Tone.Draw.schedule(() => setTimeout(() => { if (estTonePart === aquesta) aturarEstructura(); }, 650), time);
-        }
+      if (e.final) {                                // s'ha acabat: un últim cop de bombo i s'atura sol
+        estAcabant = true;
+        if (sona('est-so-bateria')) tocarBateria('BD', time + 0.002);
+        const aquesta = estTonePart;                // si mentrestant n'han engegat una altra, no l'aturem
+        Tone.Draw.schedule(() => setTimeout(() => { if (estTonePart === aquesta) aturarEstructura(); }, 650), time);
         return;
       }
-      if (e.claqueta !== undefined) synthMetronom.triggerAttackRelease(e.claqueta ? 'G5' : 'D5', '32n', time, .95);
-      if (e.acord && sona('est-so-acords')) piano.triggerAttackRelease(e.acord, e.dur / f, time, e.vel);
-      if (e.baix && sona('est-so-baix')) baix.triggerAttackRelease(e.baix, e.dur / f, time, e.vel);
-      if (e.bat && sona('est-so-bateria')) tocarBateria(e.bat, time, e.pas, e.nPassos, e.durPas / f);
+      if (e.acord && sona('est-so-acords')) piano.triggerAttackRelease(e.acord, e.dur, time, e.vel);
+      if (e.baix && sona('est-so-baix')) baix.triggerAttackRelease(e.baix, e.dur, time, e.vel);
+      if (e.bat && sona('est-so-bateria')) tocarBateria(e.bat, time, e.pas, e.nPassos, e.durPas);
       if (e.metro !== undefined && sona('est-so-metronom')) synthMetronom.triggerAttackRelease(e.metro ? 'C3' : 'C4', '16n', time, e.metro ? .9 : .3);
       if (e.marca) Tone.Draw.schedule(() => marcarCompas(e.marca), time);
     }, prog.ev.map(e => [e.time, e])).start(0);
     estTonePart._part = nomesPart;
-    Tone.Transport.bpm.value = 120 * factorVelocitat();
     Tone.Transport.start();
     isEstPlaying = true;
     $('btn-play-est').innerHTML = 'Aturar';
