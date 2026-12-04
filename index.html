@@ -293,6 +293,9 @@ body:not(.mode-est) .nomes-est { display: none !important; }
 .est-grau small { display: block; font-size: 10px; font-weight: normal; opacity: .75; }
 #est-lletra { width: 100%; min-height: 260px; font-family: inherit; font-size: 14px; line-height: 1.45; padding: 12px; border: 1px solid #ccc; border-radius: 6px; resize: vertical; }
 .est-afegir { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+.est-so-sep { width: 1px; align-self: stretch; background: var(--rk-linia, #e2ddd3); }
+.est-so-vel { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.est-so-vel select { width: auto; padding: 4px 6px; }
 .est-reproductor { align-items: center; gap: 14px; flex-wrap: wrap; background: var(--rk-suau, #f4f1ea); border: 1px solid var(--rk-linia, #e2ddd3); border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; }
 .est-part.sonant .est-part-cap { background: #17a2b8; }
 .cmp-cel.sonant { outline: 3px solid #17a2b8; outline-offset: -3px; }
@@ -553,7 +556,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     </div>
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
     <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-01.6</span></p>
+    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-04.1</span></p>
   </div>
 </div>
 
@@ -605,6 +608,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-baix" checked> Baix</label>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-bateria" checked> Bateria</label>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-metronom"> Metrònom</label>
+        <span class="est-so-sep" aria-hidden="true"></span>
+        <label class="check" style="text-transform:none" title="Un compàs de claqueta abans de començar"><input type="checkbox" id="est-so-compte" checked> Compte enrere</label>
+        <label class="check" style="text-transform:none" title="En acabar, torna a començar sense tallar el ritme"><input type="checkbox" id="est-so-bucle"> Repetir</label>
+        <label class="est-so-vel" style="text-transform:none">Velocitat
+          <select id="est-so-vel" onchange="estCanviVelocitat()">
+            <option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option>
+            <option value="100" selected>100%</option><option value="110">110%</option>
+          </select></label>
         <span class="ajuda" id="est-so-info"></span><span class="ajuda" id="est-so-kit"></span>
       </div>
       <div class="est-afegir"><b style="font-size:13px">Afegir part:</b>
@@ -3067,8 +3078,8 @@ function crearDrums() {
 /* ---- Bateria acústica de veritat (mostres d'una bateria gravada) ----
    Si no es poden descarregar (sense internet), sona la bateria sintetitzada d'aquí dalt. */
 const URL_BATERIA = 'https://tonejs.github.io/audio/drum-samples/acoustic-kit/';
-const MOSTRES_BATERIA = { BD: 'kick.mp3', SN: 'snare.mp3', HH: 'hihat.mp3' };
-const VOLUM_BATERIA = { BD: -3, SN: 0, HH: 1 };     // equilibri de rock: bombo i caixa al davant
+const MOSTRES_BATERIA = { BD: 'kick.mp3', SN: 'snare.mp3', HH: 'hihat.mp3', T1: 'tom1.mp3', T2: 'tom2.mp3' };
+const VOLUM_BATERIA = { BD: -3, SN: 0, HH: 1, T1: -3, T2: -3 };     // equilibri de rock: bombo i caixa al davant
 let kitReal = null, kitLlest = false, kitFallat = false;
 function carregarBateriaReal() {
   if (kitReal || kitFallat || typeof Tone === 'undefined') return;
@@ -3079,7 +3090,8 @@ function carregarBateriaReal() {
     Object.entries(MOSTRES_BATERIA).forEach(([inst, fitxer]) => {
       kit[inst] = new Tone.Sampler({
         urls: { C3: fitxer }, baseUrl: URL_BATERIA, release: inst === 'HH' ? 0.06 : 0.4,
-        onload: () => { if (++carregades === 3) { kitLlest = true; estatBateria(); } },
+        // amb bombo, caixa i xarles ja en tenim prou per sonar; els toms són per als redobles
+        onload: () => { if (['BD', 'SN', 'HH'].includes(inst) && ++carregades === 3) { kitLlest = true; estatBateria(); } },
         onerror: () => { kitFallat = true; kitReal = null; estatBateria(); }
       }).connect(out);
       kit[inst].volume.value = VOLUM_BATERIA[inst];
@@ -3097,9 +3109,14 @@ function estatBateria() {
 function tocarBateria(inst, time, pas, nPassos, durPas) {
   const perPols = nPassos === 6 ? 3 : Math.max(1, Math.round(nPassos / 4));
   const fort = pas === undefined || pas % perPols === 0;
-  const base = { BD: fort ? 0.98 : 0.84, SN: fort ? 0.95 : 0.78, HH: fort ? 0.82 : 0.48 }[inst];
+  const tom = inst === 'T1' || inst === 'T2';
+  const base = tom ? 0.9 : { BD: fort ? 0.98 : 0.84, SN: fort ? 0.95 : 0.78, HH: fort ? 0.82 : 0.48 }[inst];
   const vel = Math.max(0.2, Math.min(1, base + (Math.random() - 0.5) * 0.1));
   const retard = inst === 'HH' ? Math.random() * 0.006 : inst === 'SN' ? 0.004 : 0;
+  if (tom) {            // si el tom no s'ha pogut carregar, el redoble es fa amb la caixa
+    try { if (kitLlest && kitReal && kitReal[inst] && kitReal[inst].loaded) { kitReal[inst].triggerAttack('C3', time, vel); return; } } catch (e) { }
+    inst = 'SN';
+  }
   if (kitLlest && kitReal) {
     try {
       // el xarles tancat es talla sol quan arriba el cop següent, com en una bateria de veritat
@@ -3118,7 +3135,7 @@ function aturarBateriaSo() {
 }
 function instrumentBaix() {
   if (!synthBaixEst) {
-    synthBaixEst = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: .01, decay: .35, sustain: .5, release: .4 } }).connect(sortida());
+    synthBaixEst = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: .006, decay: .28, sustain: .55, release: .12 } }).connect(sortida());
     synthBaixEst.volume.value = -4;
   }
   return synthBaixEst;
@@ -3156,41 +3173,139 @@ function partsEnOrdre() {
   }
   return estructura.parts.map((p, i) => i);
 }
+/* ---- La base: com acompanya cada instrument segons l'estil ----
+   Abans cada acord era una nota llarga de baix i un acord aguantat: servia per
+   comprovar els acords, però no per tocar-hi a sobre. Ara el baix i el teclat
+   porten un ritme segons l'estil i el compàs. Posició i durada van en polsos
+   (negres al 4/4): [posició, durada, força]. */
+const BASES = {
+  pop: {
+    baix: [[0, 1.4, .9], [1.5, .45, .7], [2, 1.4, .85], [3.5, .45, .7]],
+    acords: [[0, 1.4, .6], [1.5, .9, .48], [2.5, .45, .4], [3, .9, .5]]
+  },
+  rock: {
+    baix: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5].map((x, k) => [x, .42, k % 2 ? .68 : .9]),
+    acords: [[0, .9, .62], [1, .9, .45], [2, .9, .56], [3, .9, .45]]
+  },
+  balada: {
+    baix: [[0, 1.9, .85], [2, 1.9, .72]],
+    acords: [[0, 3.9, .55], [2, 1.9, .36]]
+  },
+  reggae: {
+    baix: [[0, .9, .9], [1.5, .45, .7], [2.5, .9, .8]],
+    acords: [[1, .3, .62], [3, .3, .62]]
+  }
+};
+const BASES_COMPAS = {
+  '3': { baix: [[0, 2.8, .88]], acords: [[1, .9, .5], [2, .9, .46]] },
+  '2': { baix: [[0, .9, .9], [1, .9, .75]], acords: [[0, .9, .58], [1, .9, .46]] },
+  '6': { baix: [[0, .95, .9], [1, .95, .78]], acords: [[0, .9, .58], [2 / 3, .3, .36], [1, .9, .5], [5 / 3, .3, .36]] }
+};
+const NOM_BASE = { pop: 'pop', rock: 'rock', balada: 'balada', reggae: 'reggae' };
+function estilBase() {
+  const t = String(estructura.temps || '4');
+  if (BASES_COMPAS[t]) return { nom: t === '6' ? '6/8' : t + '/4', ...BASES_COMPAS[t] };
+  const e = String(estructura.estil || '').toLowerCase();
+  const bpm = parseInt(estructura.tempo) || 100;
+  let k = 'pop';
+  if (/reggae|ska|dub/.test(e)) k = 'reggae';
+  else if (/balad|ballad|lent|slow/.test(e) || bpm < 76) k = 'balada';
+  else if (/punk|metal|hard|grunge/.test(e) || (/rock/.test(e) && !/pop/.test(e))) k = 'rock';
+  return { nom: NOM_BASE[k], ...BASES[k] };
+}
+// Els trams d'un compàs: quin acord sona de quin pols a quin
+function tramsCompas(b, polsos) {
+  const trams = []; let pos = 0;
+  segmentsBar(b).forEach(sg => {
+    const llarg = polsos * sg.n / b.div;
+    const a = sg.acord ? acordPerSonar(sg.acord) : null;
+    if (a) trams.push({ inici: pos, fi: pos + llarg, a });
+    pos += llarg;
+  });
+  return trams;
+}
+// Els cops del patró, cadascun amb l'acord que toca en aquell moment. Cada
+// canvi d'acord s'ha de sentir encara que el patró no hi piqui just a sobre.
+function copsBase(patro, trams) {
+  const cops = [], E = 1e-6;
+  trams.forEach(tr => {
+    const dins = patro.filter(c => c[0] >= tr.inici - E && c[0] < tr.fi - E);
+    if (!dins.some(c => Math.abs(c[0] - tr.inici) < E)) {
+      const fins = dins.length ? dins[0][0] : tr.fi;
+      cops.push({ pos: tr.inici, llarg: (fins - tr.inici) * .95, vel: .8, a: tr.a });
+    }
+    dins.forEach(c => cops.push({ pos: c[0], llarg: Math.min(c[1], tr.fi - c[0]), vel: c[2], a: tr.a }));
+  });
+  return cops;
+}
+// Redoble de l'últim compàs d'una part: avisa que ve un canvi
+function copRedoble(k, nPassos) {
+  const n4 = Math.max(2, Math.round(nPassos / 4)), inici = nPassos - n4;
+  if (k < inici) return null;
+  if (k === nPassos - 1) return 'T2';
+  return (k - inici) < n4 / 2 ? 'SN' : 'T1';
+}
+// Tots els esdeveniments d'una passada (sense claqueta ni repeticions)
 function esdevenimentsEstructura(nomesPart) {
   const ev = [];
-  const dur = duradaCompas();
+  const dur = duradaCompas(), polsos = tempsPerCompas(), durPols = dur / polsos;
   const pat = patroBateriaCanco();
   const nPassos = (pat.steps.HH || []).length || 16;
-  const ambAcords = $('est-so-acords').checked, ambBaix = $('est-so-baix').checked;
-  const ambBat = $('est-so-bateria').checked, ambMetro = $('est-so-metronom').checked;
+  const base = estilBase();
   const ordre = nomesPart === undefined || nomesPart === null ? partsEnOrdre() : [nomesPart];
   let t = 0;
   ordre.forEach(idx => {
     const p = estructura.parts[idx]; if (!p) return;
-    const bars = [];
-    for (let v = 0; v < voltesPart(p); v++) barsPart(p).forEach(b => bars.push(b));
+    const propis = barsPart(p), bars = [];
+    for (let v = 0; v < voltesPart(p); v++) propis.forEach(b => bars.push(b));
     bars.forEach((b, j) => {
-      ev.push({ time: t, marca: { part: idx, compas: j } });
-      // acords (i baix) per segments del compàs
-      let pos = 0;
-      segmentsBar(b).forEach(sg => {
-        const d = dur * sg.n / b.div;
-        const pa = sg.acord ? acordPerSonar(sg.acord) : null;
-        if (pa && ambAcords) ev.push({ time: t + pos, acord: pa.notes.slice(1), dur: d * 0.95 });
-        if (pa && ambBaix) ev.push({ time: t + pos, baix: NOTES_SOST[pa.semi] + '2', dur: d * 0.9 });
-        pos += d;
-      });
-      // bateria
-      if (ambBat) for (let k = 0; k < nPassos; k++) {
+      ev.push({ time: t, marca: { part: idx, compas: j % Math.max(1, propis.length) } });
+      const trams = tramsCompas(b, polsos);
+      copsBase(base.acords, trams).forEach(c => ev.push({ time: t + c.pos * durPols, acord: c.a.notes.slice(1), dur: c.llarg * durPols, vel: c.vel }));
+      copsBase(base.baix, trams).forEach(c => ev.push({ time: t + c.pos * durPols, baix: NOTES_SOST[c.a.semi] + '2', dur: c.llarg * durPols, vel: c.vel }));
+      // bateria: el patró, i un redoble a l'últim compàs de la part
+      const ultim = bars.length > 1 && j === bars.length - 1;
+      for (let k = 0; k < nPassos; k++) {
         const temps = t + dur * k / nPassos;
-        ['HH', 'SN', 'BD'].forEach(inst => { if ((pat.steps[inst] || [])[k]) ev.push({ time: temps, bat: inst, pas: k, nPassos, durPas: dur / nPassos }); });
+        const red = ultim ? copRedoble(k, nPassos) : null;
+        if (red) ev.push({ time: temps, bat: red, pas: k, nPassos, durPas: dur / nPassos });
+        else if (!ultim || k < nPassos - Math.max(2, Math.round(nPassos / 4)))
+          ['HH', 'SN', 'BD'].forEach(inst => { if ((pat.steps[inst] || [])[k]) ev.push({ time: temps, bat: inst, pas: k, nPassos, durPas: dur / nPassos }); });
       }
-      if (ambMetro) for (let k = 0; k < tempsPerCompas(); k++)
-        ev.push({ time: t + dur * k / tempsPerCompas(), metro: k === 0 });
+      for (let k = 0; k < polsos; k++) ev.push({ time: t + k * durPols, metro: k === 0 });
       t += dur;
     });
   });
-  return { ev, total: t, pat };
+  return { ev, total: t, pat, base };
+}
+// La passada sencera tal com sonarà: claqueta d'un compàs, i la cançó repetida
+// prou vegades perquè «Repetir» no talli el ritme en tornar a començar.
+function programaEstructura(nomesPart, ambCompte) {
+  const una = esdevenimentsEstructura(nomesPart);
+  const ev = [];
+  if (!una.total) return { ...una, ev };
+  const dur = duradaCompas(), polsos = tempsPerCompas();
+  let t = 0;
+  if (ambCompte) {
+    for (let k = 0; k < polsos; k++) ev.push({ time: k * dur / polsos, claqueta: k === 0 });
+    t = dur;
+  }
+  const notes = una.ev.length || 1;
+  const vegades = Math.max(1, Math.min(40, Math.floor(3000 / notes)));   // prou per assajar una bona estona sense carregar el navegador
+  for (let v = 0; v < vegades; v++) {
+    una.ev.forEach(e => ev.push({ ...e, time: t + e.time }));
+    t += una.total;
+    ev.push({ time: t - 0.002, frontera: true, final: v === vegades - 1 });
+  }
+  return { ...una, ev, vegades, inici: ambCompte ? dur : 0 };
+}
+function factorVelocitat() { const v = parseInt(($('est-so-vel') || {}).value) || 100; return Math.max(.4, Math.min(1.3, v / 100)); }
+function estCanviVelocitat() { if (isEstPlaying) Tone.Transport.bpm.value = 120 * factorVelocitat(); estInfoSo(); }
+let estAcabant = false, estInfoBase = null;
+function estInfoSo() {
+  const el = $('est-so-info'); if (!el || !estInfoBase) return;
+  const bpm = Math.round((parseInt(estructura.tempo) || 100) * factorVelocitat());
+  el.textContent = `Base de ${estInfoBase.base.nom} · bateria: ${estInfoBase.pat.nom} · ${bpm} bpm · `;
 }
 function togglePlayEstructura(nomesPart) {
   if (!audioDisponible()) return;
@@ -3201,23 +3316,37 @@ function togglePlayEstructura(nomesPart) {
     carregarPiano(); crearDrums(); carregarBateriaReal();
     const piano = instrumentMelodia(), baix = instrumentBaix();
     if (!synthMetronom) { synthMetronom = new Tone.MembraneSynth().connect(sortida()); synthMetronom.volume.value = -16; }
-    const { ev, total, pat } = esdevenimentsEstructura(nomesPart);
-    if (!ev.length) { alert('Aquesta part no té acords.'); return; }
-    Tone.Transport.bpm.value = 120;                 // els temps ja van en segons
+    const prog = programaEstructura(nomesPart, $('est-so-compte').checked);
+    if (!prog.ev.length) { alert('Aquesta part no té acords.'); return; }
+    estAcabant = false;
+    const sona = id => $(id).checked;
+    Tone.Transport.bpm.value = 120;                 // els temps van en segons: es programen a 120 i després s'escala
     estTonePart = new Tone.Part((time, e) => {
-      if (e.acord) piano.triggerAttackRelease(e.acord, e.dur, time, 0.6);
-      if (e.baix) baix.triggerAttackRelease(e.baix, e.dur, time, 0.8);
-      if (e.bat) tocarBateria(e.bat, time, e.pas, e.nPassos, e.durPas);
-      if (e.metro !== undefined) synthMetronom.triggerAttackRelease(e.metro ? 'C3' : 'C4', '16n', time, e.metro ? .9 : .3);
+      if (estAcabant) return;
+      const f = factorVelocitat();
+      if (e.frontera) {                             // final d'una passada: seguim només si «Repetir» està marcat
+        if (e.final || !sona('est-so-bucle')) {
+          estAcabant = true;
+          if (sona('est-so-bateria')) tocarBateria('BD', time + 0.002);
+          const aquesta = estTonePart;                // si mentrestant n'han engegat una altra, no l'aturem
+          Tone.Draw.schedule(() => setTimeout(() => { if (estTonePart === aquesta) aturarEstructura(); }, 650), time);
+        }
+        return;
+      }
+      if (e.claqueta !== undefined) synthMetronom.triggerAttackRelease(e.claqueta ? 'G5' : 'D5', '32n', time, .95);
+      if (e.acord && sona('est-so-acords')) piano.triggerAttackRelease(e.acord, e.dur / f, time, e.vel);
+      if (e.baix && sona('est-so-baix')) baix.triggerAttackRelease(e.baix, e.dur / f, time, e.vel);
+      if (e.bat && sona('est-so-bateria')) tocarBateria(e.bat, time, e.pas, e.nPassos, e.durPas / f);
+      if (e.metro !== undefined && sona('est-so-metronom')) synthMetronom.triggerAttackRelease(e.metro ? 'C3' : 'C4', '16n', time, e.metro ? .9 : .3);
       if (e.marca) Tone.Draw.schedule(() => marcarCompas(e.marca), time);
-    }, ev.map(e => [e.time, e])).start(0);
+    }, prog.ev.map(e => [e.time, e])).start(0);
     estTonePart._part = nomesPart;
-    estFiId = Tone.Transport.scheduleOnce(() => Tone.Draw.schedule(aturarEstructura, Tone.now()), total + 0.4);
+    Tone.Transport.bpm.value = 120 * factorVelocitat();
     Tone.Transport.start();
     isEstPlaying = true;
     $('btn-play-est').innerHTML = 'Aturar';
     botonsPartSo(nomesPart);
-    $('est-so-info').textContent = `Bateria: ${pat.nom} · ${estructura.tempo || 100} bpm · `;
+    estInfoBase = prog; estInfoSo();
     estatBateria();
   });
 }
