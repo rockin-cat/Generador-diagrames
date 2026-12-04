@@ -190,7 +190,7 @@ input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-
 #pagines { display: none; }
 body.previsualitzant .workspace-container { display: none; }
 body.previsualitzant #pagines { display: block; flex: 1; overflow: auto; background: #6b6b6b; padding: 24px; }
-body.previsualitzant .pagina { margin: 0 auto 24px; box-shadow: 0 4px 18px rgba(0,0,0,.45); zoom: .8; }
+body.previsualitzant #pagines:not(.construint) .pagina { margin: 0 auto 24px; box-shadow: 0 4px 18px rgba(0,0,0,.45); zoom: .8; }
 #pagines.construint { display: block !important; position: absolute; left: -99999px; top: 0; visibility: hidden; }
 
 .pagina { width: 297mm; height: 209.5mm; padding: 10mm 14mm 9mm; background: #fff; color: #000; display: flex; flex-direction: column; overflow: hidden; font-family: Arial, Helvetica, sans-serif; break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -278,8 +278,7 @@ body.previsualitzant .pagina { margin: 0 auto 24px; box-shadow: 0 4px 18px rgba(
 .pestanyes { display: flex; background: #22313f; }
 .pestanyes button { flex: 1; border: none; background: transparent; color: #cfd8e3; padding: 11px 6px; font-size: 13px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; }
 .pestanyes button.actiu { color: #fff; border-bottom-color: #f59f00; background: #2c3e50; }
-body.mode-est .nomes-diag { display: none !important; }
-body:not(.mode-est) .nomes-est { display: none !important; }
+body:not(.mode-est) .nomes-est, body:not(.mode-diag) .nomes-diag, body:not(.pas-fulls) .nomes-fulls, body.pas-fulls .no-fulls { display: none !important; }
 
 /* ---- Editor d'estructura ---- */
 .est-editor { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 18px; }
@@ -398,6 +397,102 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
 .modal-contingut { border-radius: 4px; }
 .hr-div { background: var(--rk-linia); }
 
+
+/* =========================================================
+   PAS A PAS I ESTIL SOBRI (desembre 2026)
+   Tres passos, cantonades rectes i filets negres; el groc només
+   per a l'acció principal i el pas on ets.
+   ========================================================= */
+:root { --alt-passos: 56px; --rk-fons: #EFEFEF; }
+body { background: #EFEFEF; padding-top: calc(var(--alt-cap, 56px) + var(--alt-passos)); }
+.cap-accions { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cap-canco { font-family: 'Times New Roman', Times, serif; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32vw; }
+.cap-btn { height: 38px; padding: 0 14px; border: 2px solid var(--rk-tinta); border-radius: 0; background: #fff; color: var(--rk-tinta); font-family: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+.cap-btn:hover, .cap-btn[aria-pressed="true"], .cap-btn[aria-expanded="true"] { background: var(--rk-tinta); color: #fff; }
+.cap-btn:focus-visible { outline: 3px solid var(--rk-tinta); outline-offset: 2px; }
+.cap-arxiu { position: relative; }
+.menu-arxiu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 270px; background: #fff; border: 2px solid var(--rk-tinta); z-index: 1700; display: flex; flex-direction: column; }
+.menu-arxiu[hidden] { display: none; }
+.menu-arxiu button { display: block; width: 100%; text-align: left; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--rk-tinta); background: #fff; color: var(--rk-tinta); font-family: inherit; font-size: 14px; cursor: pointer; }
+.menu-arxiu button:last-child { border-bottom: 0; }
+.menu-arxiu button.separa { border-top: 2px solid var(--rk-tinta); }
+.menu-arxiu button:hover, .menu-arxiu button:focus-visible { background: var(--rk-groc); outline: none; }
+
+.passos { position: fixed; top: var(--alt-cap, 56px); left: 0; right: 0; height: var(--alt-passos); z-index: 1400; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fff; border-bottom: 2px solid var(--rk-tinta); }
+.passos button { display: flex; align-items: center; gap: 14px; padding: 0 26px; border: 0; border-right: 2px solid var(--rk-tinta); border-radius: 0; background: #fff; color: var(--rk-tinta); font-family: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.passos button:last-child { border-right: 0; }
+.passos button:hover { background: #F7F5F0; }
+.passos button.actiu { background: var(--rk-groc); }
+.passos button:focus-visible { outline: 3px solid var(--rk-tinta); outline-offset: -6px; }
+.passos b { font-family: 'Lora', Georgia, serif; font-size: 30px; line-height: 1; }
+.passos span { min-width: 0; }
+.passos strong { display: block; font-size: 15px; }
+.passos small { display: block; font-size: 12.5px; color: var(--rk-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.passos button.actiu small { color: var(--rk-tinta); }
+
+.sidebar { border-right: 2px solid var(--rk-tinta); }
+.sb-titol { margin: 8px 0 0; padding-top: 10px; border-top: 2px solid var(--rk-tinta); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.sb-titol:first-child { margin-top: 0; }
+.versio { text-align: center; margin: 6px 0 0 !important; font-size: 11px !important; color: #9a9490 !important; }
+.titol-inst { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--rk-tinta); font-family: 'Lora', Georgia, serif; font-size: 19px; color: var(--rk-tinta) !important; text-align: left; text-transform: none; letter-spacing: 0; }
+.titol-inst img { height: 34px; width: auto; }
+.hr-div { background: var(--rk-tinta); }
+
+input, select, textarea { border: 1px solid #8F8985; border-radius: 0 !important; }
+.btn-accio { border-radius: 0 !important; border: 2px solid var(--rk-tinta) !important; background: var(--rk-groc) !important; color: var(--rk-tinta) !important; font-weight: 700; box-shadow: none !important; }
+.btn-accio.btn-outline { background: #fff !important; }
+.btn-accio:hover { filter: none; background: var(--rk-tinta) !important; color: #fff !important; }
+.btn-accio:disabled { opacity: .4; cursor: not-allowed; background: #fff !important; color: var(--rk-tinta) !important; }
+.mel-btn { border: 1px solid var(--rk-tinta); border-radius: 0; }
+.mel-btn:hover { border-color: var(--rk-tinta); background: #F7F5F0; }
+.mel-btn.actiu { border-color: var(--rk-tinta); background: var(--rk-groc); }
+.btn-targeta { border-radius: 0; border: 2px solid var(--rk-tinta); background: #fff !important; color: var(--rk-tinta) !important; box-shadow: none; }
+.btn-targeta:hover { background: var(--rk-tinta) !important; color: #fff !important; }
+.link-btn { color: var(--rk-tinta); }
+.tapar-resum { background: #fff; border: 1px solid var(--rk-tinta); border-radius: 0; }
+.tapar-resum b { color: var(--rk-tinta); }
+.ct-corda { border-color: var(--rk-tinta); border-radius: 0; color: var(--rk-tinta); }
+.ct-corda:hover { border-color: var(--rk-tinta); color: var(--rk-tinta); background: var(--rk-groc); }
+.ct-corda.tapada { background: var(--rk-tinta); border-color: var(--rk-tinta); color: #fff; }
+.tapar-mode { border-color: var(--rk-tinta); border-radius: 0; }
+.tapar-mode button.actiu { background: var(--rk-tinta); }
+.est-card h3 { font-family: 'Lora', Georgia, serif; font-size: 22px; color: var(--rk-tinta); }
+.seccio-embolcall, .est-card { border-radius: 0; border: 1px solid var(--rk-tinta); box-shadow: none; }
+.titol-seccio { border-bottom-color: var(--rk-tinta); color: var(--rk-tinta); }
+.acord-item { border-radius: 0; border: 1px solid #BDBDBD; background: #fff; }
+.acord-item:hover { box-shadow: none; border-color: var(--rk-tinta); }
+.est-part { border-radius: 0; border-color: #999; }
+.est-reproductor { background: #fff; border: 1px solid var(--rk-tinta); border-radius: 0; }
+.est-part.sonant .est-part-cap { background: var(--rk-groc); }
+.cmp-cel.sonant { outline: 3px solid var(--rk-tinta); }
+.cmp-bar, .cmp-nou, .pal-acord, .est-grau, .est-cel-vell { border-radius: 0; }
+.cmp-cel.sel { outline: 4px solid #000; outline-offset: -4px; box-shadow: inset 0 0 0 6px #fff; }
+.cmp-nou.sel { border-color: var(--rk-tinta); color: var(--rk-tinta); background: var(--rk-groc); }
+.paleta { border: 2px solid var(--rk-tinta); border-radius: 0; background: #fff; }
+.paleta-titol { color: var(--rk-tinta); }
+.pal-acord:hover { transform: none; }
+.modal-overlay { background: rgba(34, 31, 32, .6); }
+.modal-contingut { border-radius: 0; border: 2px solid var(--rk-tinta); box-shadow: none; }
+.modal-contingut h2 { color: var(--rk-tinta) !important; }
+.cataleg-opcio { border-radius: 0; border: 1px solid #BDBDBD; }
+.cataleg-opcio:hover { border-color: var(--rk-tinta); }
+.cataleg-opcio.seleccionat { border: 2px solid var(--rk-tinta); background: #FFF3C4; }
+.cataleg-opcio.seleccionat::after { border-radius: 0; background: var(--rk-tinta); }
+#avis { border-radius: 0; background: var(--rk-tinta); box-shadow: none; border-left: 6px solid var(--rk-groc); }
+.biblio-llista, .biblio-nivells button, .nivell-tria button, .xip, .xip-nivell, .xip-idioma { border-radius: 0; }
+.drum-grid, .reproductor-controls, .mel-barra, .mel-editor, .tab-controls, .marca-fixa, .marca-previa, #baix-preview, .bat-caixa { border-radius: 0; box-shadow: none; }
+.reproductor-controls, .mel-barra { background: #fff; border-color: var(--rk-tinta); }
+
+/* Pas 3: els fulls tal com sortiran */
+body.pas-fulls #pagines { background: #EFEFEF; padding: 24px 28px 40px; }
+body.pas-fulls #pagines:not(.construint) .pagina { zoom: .5; margin: 0; box-shadow: 0 0 0 2px var(--rk-tinta); }
+.grup-fulls + .grup-fulls { margin-top: 34px; }
+.grup-cap { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding-bottom: 6px; margin-bottom: 16px; border-bottom: 2px solid var(--rk-tinta); }
+.grup-cap h2 { margin: 0; font-family: 'Lora', Georgia, serif; font-size: 22px; }
+.grup-cap span { font-size: 14px; }
+.grup-pagines { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.grup-buit { margin: 0; font-size: 15px; }
+
 /* ---- Mòbil: el tauler d'edició a dalt i els diagrames a sota, tot amb una sola barra de desplaçament ---- */
 @media (max-width: 760px) {
   body { display: block; height: auto; min-height: 100vh; overflow: auto; }
@@ -411,6 +506,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
   .sec-teclat .acord-item, .sec-bateria .acord-item { width: 100%; }
   .modal-contingut { padding: 16px 12px; width: 100%; max-height: 90vh; }
   .est-editor { gap: 12px; }
+  body { padding-top: var(--alt-cap, 56px); padding-bottom: 62px; }
+  .passos { top: auto; bottom: 0; height: 62px; border-bottom: 0; border-top: 2px solid var(--rk-tinta); }
+  .passos button { justify-content: center; gap: 8px; padding: 0 6px; }
+  .passos b { font-size: 24px; }
+  .passos small { display: none; }
+  .cap-canco, .topbar .rk-eina, .topbar .rk-sep { display: none; }
+  .topbar { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .cap-accions { gap: 6px; flex: none; }
+  .cap-btn { height: 40px; padding: 0 10px; }
+  body.pas-fulls { display: flex; flex-direction: column; }
+  body.pas-fulls #pagines { order: 1; }
+  body.pas-fulls .sidebar { order: 2; border-top: 2px solid var(--rk-tinta); }
+  body.pas-fulls #pagines { padding: 16px 12px; overflow: visible; }
+  body.pas-fulls #pagines:not(.construint) .pagina { zoom: .3; }
+  .grup-pagines { gap: 12px; justify-content: center; }
 }
 @media (hover: none) { .botons-targeta { opacity: 1; } }
 
@@ -422,6 +532,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
   body > *:not(#pagines) { display: none !important; }
   #pagines { display: block !important; position: static !important; visibility: visible !important; padding: 0 !important; background: #fff !important; overflow: visible !important; }
   .pagina { margin: 0 !important; box-shadow: none !important; zoom: 1 !important; }
+  .grup-cap, .grup-buit { display: none !important; }
+  .grup-fulls, .grup-pagines { display: block !important; margin: 0 !important; padding: 0 !important; }
+  body.imprimint-est .grup-fulls[data-grup="diag"], body.imprimint-diag .grup-fulls[data-grup="est"] { display: none !important; }
 }
 </style>
 <style id="estil-impressio">@page { size: A4 landscape; margin: 0; }</style>
@@ -429,18 +542,38 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
 </head>
 <body>
 
-<header class="topbar rk-cap">
+<header class="topbar rk-cap rk-amb-controls">
   <div class="rk-marca">
     <a class="rk-totes" href="/" title="Totes les eines Rockin"><img class="rk-logo" src="/marca/rockin-logo-fosc.png" alt="Rockin" width="382" height="72"></a>
     <span class="rk-sep" aria-hidden="true"></span>
     <span class="rk-eina">Generador de diagrames</span>
   </div>
+  <div class="cap-accions">
+    <span class="cap-canco" id="cap-canco"></span>
+    <button type="button" class="cap-btn" id="cap-escoltar" aria-pressed="false" onclick="escoltarDesDeCap()"></button>
+    <div class="cap-arxiu">
+      <button type="button" class="cap-btn" id="cap-arxiu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-arxiu" onclick="obrirMenuArxiu(event)">Arxiu <svg aria-hidden="true" width="10" height="7" viewBox="0 0 10 7"><path d="M0 0h10L5 7z" fill="currentColor"/></svg></button>
+      <div class="menu-arxiu" id="menu-arxiu" role="menu" hidden>
+        <button type="button" role="menuitem" onclick="tancarMenuArxiu();exportarJSON()">Desar una còpia a l'ordinador</button>
+        <button type="button" role="menuitem" onclick="tancarMenuArxiu();document.getElementById('fitxerJSON').click()">Obrir un fitxer de l'ordinador</button>
+        <button type="button" role="menuitem" onclick="tancarMenuArxiu();obrirBiblioteca()">Biblioteca del professorat</button>
+        <button type="button" role="menuitem" onclick="tancarMenuArxiu();compartirCanco()">Compartir a la biblioteca</button>
+        <button type="button" role="menuitem" id="btn-recuperar" style="display:none" onclick="tancarMenuArxiu();recuperarUltima()">Recuperar l'última cançó</button>
+        <button type="button" role="menuitem" class="separa" onclick="tancarMenuArxiu();netejarTot()">Començar de nou</button>
+      </div>
+    </div>
+  </div>
 </header>
 
+<nav class="passos" id="passos" aria-label="Passos">
+  <button type="button" id="pas-1" onclick="anarPas(1)"><b>1</b><span><strong>Cançó</strong><small>Lletra, acords i estructura</small></span></button>
+  <button type="button" id="pas-2" onclick="anarPas(2)"><b>2</b><span><strong>Instruments</strong><small>Què toca cadascú</small></span></button>
+  <button type="button" id="pas-3" onclick="anarPas(3)"><b>3</b><span><strong>Fulls</strong><small>Revisar i imprimir</small></span></button>
+</nav>
+
 <div class="sidebar">
-  <div class="sidebar-header"><img src="marca/rockin-logo.png" alt="" onerror="this.style.display='none'"><h1>Diagrames Musicals</h1></div>
-  <div class="pestanyes"><button id="tab-diag" class="actiu" onclick="canviarMode('diag')">Diagrames</button><button id="tab-est" onclick="canviarMode('est')">Lletra i estructura</button></div>
   <div class="sidebar-content">
+    <div class="no-fulls" style="display:flex;flex-direction:column;gap:14px">
     <div class="grup-control">
       <label for="titolInput">Títol de la cançó</label>
       <input type="text" id="titolInput" placeholder="Escriu el títol" autocomplete="off" oninput="if(arreglarEntitats(this))avisEntitats();actualitzarCapcalera()">
@@ -449,22 +582,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
       <label for="artistaInput">Grup / artista</label>
       <input type="text" id="artistaInput" placeholder="Escriu el grup o artista" autocomplete="off" oninput="if(arreglarEntitats(this))avisEntitats();actualitzarCapcalera()">
     </div>
-    <button class="btn-accio" style="background:#0ca678" onclick="obrirImportar()">Importar acords i lletra</button>
+    <button class="btn-accio" onclick="obrirImportar()">Importar acords i lletra</button>
+    </div>
     <div class="nomes-diag" style="display:flex;flex-direction:column;gap:14px">
     <div class="grup-control">
       <label for="acordsInput">Acords de la cançó</label>
       <input type="text" id="acordsInput" placeholder="Escriu els acords separats per espais" autocomplete="off" oninput="desar()">
       <p class="ajuda">Majors: <b>D</b> · menors: <b>D-</b> o <b>Dm</b> · power chords: <b>D5</b> · alteracions: <b>F#</b>, <b>Bb</b>.</p>
-      <button class="btn-accio" style="background:#6f42c1" onclick="omplirDesDeAcords()">Omplir guitarra i teclat</button>
+      <button class="btn-accio" onclick="omplirDesDeAcords()">Omplir guitarra i teclat</button>
     </div>
 
     <div class="hr-div"></div>
     <div>
-      <label class="titol-inst" style="color:#007bff">Guitarra</label>
+      <h3 class="titol-inst"><img src="marca/inst-guitarra.png" alt="" onerror="this.remove()">Guitarra</h3>
       <div class="fila-botons">
-        <button class="btn-accio btn-outline" style="color:#007bff;border-color:#007bff" onclick="obrirCataleg('guitarra')">Catàleg d'acords</button>
-        <button class="btn-accio btn-outline" style="color:#17a2b8;border-color:#17a2b8" onclick="obrirEditorGuitarra()">Dibuixar acord</button>
-        <button class="btn-accio btn-outline" style="color:#6f42c1;border-color:#6f42c1" onclick="obrirEditorTab('guitarra')">Escriure tablatura</button>
+        <button class="btn-accio btn-outline" onclick="obrirCataleg('guitarra')">Catàleg d'acords</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorGuitarra()">Dibuixar acord</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorTab('guitarra')">Escriure tablatura</button>
         <div class="tapar-resum"><span>Celleta:</span><select id="opt-celleta" onchange="canviarCelleta(this.value)" style="width:auto;padding:4px 6px"></select></div>
         <div class="tapar-resum"><span>Power chords:</span><select id="opt-power" onchange="canviarPower(this.value)" style="width:auto;padding:4px 6px">
           <option value="">No, acords sencers</option>
@@ -480,38 +614,45 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
       </div>
     </div>
     <div>
-      <label class="titol-inst" style="color:#e83e8c">Teclat</label>
+      <h3 class="titol-inst"><img src="marca/inst-teclat.png" alt="" onerror="this.remove()">Teclat</h3>
       <div class="fila-botons">
-        <button class="btn-accio btn-outline" style="color:#e83e8c;border-color:#e83e8c" onclick="obrirCataleg('teclat')">Catàleg d'acords</button>
-        <button class="btn-accio btn-outline" style="color:#c0136a;border-color:#c0136a" onclick="obrirEditorTeclat()">Dibuixar acord</button>
-        <button class="btn-accio btn-outline" style="color:#9b59b6;border-color:#9b59b6" onclick="obrirEditorMelodia()">Escriure melodia</button>
+        <button class="btn-accio btn-outline" onclick="obrirCataleg('teclat')">Catàleg d'acords</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorTeclat()">Dibuixar acord</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorMelodia()">Escriure melodia</button>
       </div>
     </div>
     <div>
-      <label class="titol-inst" style="color:#6f42c1">Baix</label>
+      <h3 class="titol-inst"><img src="marca/inst-baix.png" alt="" onerror="this.remove()">Baix</h3>
       <div class="fila-botons">
-        <button class="btn-accio btn-outline" style="color:#6f42c1;border-color:#6f42c1" onclick="obrirEditorBaix()">Escriure el baix</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorBaix()">Escriure el baix</button>
       </div>
     </div>
     <div>
-      <label class="titol-inst" style="color:#fd7e14">Bateria</label>
+      <h3 class="titol-inst"><img src="marca/inst-bateria.png" alt="" onerror="this.remove()">Bateria</h3>
       <div class="fila-botons">
-        <button class="btn-accio btn-outline" style="color:#fd7e14;border-color:#fd7e14" onclick="obrirCataleg('bateria')">Catàleg de patrons</button>
-        <button class="btn-accio btn-outline" style="color:#d35400;border-color:#d35400" onclick="obrirEditorBateria()">Seqüenciador</button>
+        <button class="btn-accio btn-outline" onclick="obrirCataleg('bateria')">Catàleg de patrons</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorBateria()">Seqüenciador</button>
       </div>
     </div>
     <div>
-      <label class="titol-inst" style="color:#0ca678">Saxo</label>
+      <h3 class="titol-inst"><img src="marca/inst-saxo.png" alt="" onerror="this.remove()">Saxo</h3>
       <div class="fila-botons">
-        <button class="btn-accio btn-outline" style="color:#0ca678;border-color:#0ca678" onclick="obrirEditorMelodia(null, 'saxo')">Escriure melodia</button>
-        <button class="btn-accio btn-outline" style="color:#099268;border-color:#099268" onclick="document.getElementById('fitxerMusicXML').click()">Importar partitura (MusicXML)</button>
+        <button class="btn-accio btn-outline" onclick="obrirEditorMelodia(null, 'saxo')">Escriure melodia</button>
+        <button class="btn-accio btn-outline" onclick="document.getElementById('fitxerMusicXML').click()">Importar partitura (MusicXML)</button>
         <input type="file" id="fitxerMusicXML" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" style="display:none" onchange="importarMusicXML(this)">
         <p class="ajuda" style="margin:0">Les notes s'escriuen <b>reals</b> (com sonen a la banda) i l'eina les transporta i hi posa els <b>números de digitació</b> del saxo alt o tenor.</p>
       </div>
     </div>
 
-    <div class="hr-div"></div>
-    <label>Opcions de pàgina</label>
+    </div>
+    <div class="nomes-fulls" style="display:flex;flex-direction:column;gap:12px" onchange="if(pasActual===3)programarPagines()" oninput="if(pasActual===3)programarPagines()">
+      <h2 class="sb-titol">Imprimir</h2>
+      <button class="btn-accio" id="btn-imp-est" onclick="imprimirGrup('est')">Imprimir lletra i estructura</button>
+      <p class="ajuda" id="info-imp-est"></p>
+      <button class="btn-accio" id="btn-imp-diag" onclick="imprimirGrup('diag')">Imprimir els fulls d'instruments</button>
+      <p class="ajuda" id="info-imp-diag"></p>
+      <p class="ajuda">L'orientació (vertical o horitzontal) ja ve triada. Per fer-ne un PDF, tria «Desa com a PDF» al diàleg d'impressió.</p>
+      <h2 class="sb-titol">Opcions dels fulls</h2>
     <label class="check"><input type="checkbox" id="opt-ordre" checked onchange="desar()"> Mostrar «Ordre d'acords» (guitarra i teclat)</label>
     <input type="text" id="ordreInput" placeholder="Ordre d'acords (opcional)" autocomplete="off" oninput="desar()">
     <label class="check"><input type="checkbox" id="opt-colors" checked onchange="renderTot()"> Noms d'acords en color</label>
@@ -533,27 +674,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
     <label class="check"><input type="checkbox" id="opt-inst" onchange="desar()"> Nom de l'instrument a la pàgina</label>
     <label class="check"><input type="checkbox" id="opt-pal" onchange="desar()"> Imprimir el pal del baix</label>
     <label class="check"><input type="checkbox" id="opt-ritmica" checked onchange="desar()"> Baix i bateria a la mateixa pàgina</label>
+      <h2 class="sb-titol">Per al professorat</h2>
+      <p class="ajuda">Puja la cançó a la biblioteca perquè la resta de l'equip la pugui obrir i adaptar.</p>
+      <button class="btn-accio btn-outline" onclick="compartirCanco()">Compartir a la biblioteca</button>
     </div>
-    <div class="nomes-est" style="display:flex;flex-direction:column;gap:10px">
-      <label>Opcions de pàgina</label>
-      <input type="text" id="marcaPeuEst" placeholder="Text de peu de pàgina (opcional)" oninput="$('marcaPeuInput').value=this.value;desar()">
-    </div>
-
-    <button class="btn-accio btn-outline" id="btn-previsualitzar" onclick="togglePrevisualitzar()">Vista prèvia A4</button>
-    <button class="btn-accio btn-imprimir" onclick="imprimirAra()">Imprimir / PDF</button>
-    <p class="ajuda" id="ajuda-imprimir">Al diàleg d'impressió tria <b>A4</b>, orientació <b>horitzontal</b> i marges <b>cap</b>/per defecte.</p>
-    <div class="hr-div"></div>
-    <label>Professorat</label>
-    <button class="btn-accio btn-compartir" onclick="compartirCanco()">Compartir amb el professorat</button>
-    <button class="btn-accio btn-outline" onclick="obrirBiblioteca()">Biblioteca compartida</button>
-    <button class="btn-accio btn-outline" id="btn-recuperar" style="display:none" onclick="recuperarUltima()">↩️ Recuperar l'última cançó</button>
-    <div class="fila-2">
-      <button class="btn-accio btn-outline" onclick="exportarJSON()">Desar</button>
-      <button class="btn-accio btn-outline" onclick="document.getElementById('fitxerJSON').click()">Obrir</button>
-    </div>
+    <input type="hidden" id="marcaPeuEst">
     <input type="file" id="fitxerJSON" accept=".json,application/json" style="display:none" onchange="importarJSON(this)">
-    <button class="btn-accio btn-netejar" onclick="netejarTot()">Començar de nou</button>
-    <p class="ajuda" style="text-align:center;margin:0;font-size:11px;color:#aaa" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-04.2</span></p>
+    <p class="ajuda versio" title="Si el número no canvia després d'una actualització, el navegador t'està ensenyant la versió guardada: recarrega amb Cmd+Majúscules+R.">versió <span id="versio-app">2026-12-04.3</span></p>
   </div>
 </div>
 
@@ -579,7 +706,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
       <p class="ajuda" style="margin-top:8px">Els colors surten del grau de cada acord dins la tonalitat, com al llibre. Els diagrames de guitarra i teclat també els fan servir.</p>
     </div>
     <div class="est-card">
-      <h3>1. Lletra completa</h3>
+      <h3>Lletra completa</h3>
       <p class="ajuda" style="margin-bottom:8px">Enganxa-hi la lletra sencera, amb una línia en blanc entre estrofes. Serà la primera pàgina.</p>
       <div class="est-fila" style="margin-bottom:8px">
         <label>Columnes en imprimir
@@ -594,13 +721,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
       <textarea id="est-lletra" placeholder="Enganxa aquí la lletra de la cançó…" oninput="estLlegirCamps();estPintarEstrofes();desar()"></textarea>
     </div>
     <div class="est-card">
-      <h3>2. Estructura</h3>
+      <h3>Estructura</h3>
       <div class="est-fila">
         <label style="flex:1">Ordre de l'estructura <input id="est-ordre" placeholder="Es genera sol a partir de les parts (ex: Intro – A – B – A – B)" oninput="estOrdreManual()" style="width:100%"></label>
         <button class="btn-accio btn-outline" style="width:auto" onclick="estOrdreAuto()">↻ Automàtic</button>
       </div>
       <div class="est-fila est-reproductor">
-        <button class="btn-accio" id="btn-play-est" style="width:auto;background:#17a2b8" onclick="togglePlayEstructura()">▶️ Escoltar la cançó</button>
+        <button class="btn-accio" id="btn-play-est" style="width:auto" onclick="togglePlayEstructura()">Escoltar la cançó</button>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-acords" checked> Acords</label>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-baix" checked> Baix</label>
         <label class="check" style="text-transform:none"><input type="checkbox" id="est-so-bateria" checked> Bateria</label>
@@ -746,7 +873,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
         <select id="bat-compas" onchange="canviarCompasBateria()" style="width:80px">
           <option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>9/8</option><option>12/8</option>
         </select></label>
-      <button id="btn-play-bat" class="btn-accio" style="background:#17a2b8" onclick="togglePlayBateria()">▶️ Escoltar</button>
+      <button id="btn-play-bat" class="btn-accio" style="background:#17a2b8" onclick="togglePlayBateria()">Escoltar</button>
       <label style="text-transform:none;display:flex;align-items:center;gap:8px">Tempo
         <input type="range" id="tempo-slider" min="60" max="180" value="90" oninput="updateTempo(this.value)" style="width:150px">
         <span id="tempo-valor">90 BPM</span></label>
@@ -836,7 +963,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rk-groc); o
         <select id="melodia-compassos" class="tria-compassos" onchange="melCanviarCompassos()" style="width:65px"></select>
         <button class="mel-btn" onclick="melAfegirCompas(1)">+ compàs</button>
       </span>
-      <button id="btn-play-melodia" class="btn-accio" style="background:#17a2b8;width:auto" onclick="togglePlayMelodia()">▶️ Escoltar</button>
+      <button id="btn-play-melodia" class="btn-accio" style="background:#17a2b8;width:auto" onclick="togglePlayMelodia()">Escoltar</button>
       <label style="text-transform:none;display:flex;align-items:center;gap:6px">Tempo <input type="number" id="tempo-melodia" value="90" min="40" max="200" style="width:70px"></label>
       <label class="check" style="text-transform:none"><input type="checkbox" id="mel-metronom" checked> Metrònom</label>
       <input type="checkbox" id="melodia-repeticio" hidden>
@@ -1193,8 +1320,12 @@ function titolItem(it) {                   // títol de la targeta / del bloc im
 }
 
 function actualitzarCapcalera() {
-  $('titolMostrat').innerText = textCapcalera() || 'TÍTOL DE LA CANÇÓ';
+  posarTitolMostrat(textCapcalera() || 'TÍTOL DE LA CANÇÓ');
   desar();
+}
+function posarTitolMostrat(t) {
+  $('titolMostrat').innerText = t;
+  const c = $('cap-canco'); if (c) c.textContent = textCapcalera();
 }
 function textCapcalera() {
   const t = $('titolInput').value.trim(), a = $('artistaInput').value.trim();
@@ -1835,15 +1966,26 @@ function paginesFlux(llista, inst) {
 // en una sola regla @page perquè tots els navegadors la facin servir.
 function ajustarImpressio() {
   const el = document.getElementById('estil-impressio'); if (!el) return;
-  const regla = `@page { size: A4 ${modeActual === 'est' ? 'portrait' : 'landscape'}; margin: 0; }`;
+  const vertical = pasActual === 3 ? grupImpressio === 'est' : modeActual === 'est';
+  const regla = `@page { size: A4 ${vertical ? 'portrait' : 'landscape'}; margin: 0; }`;
   if (el.textContent !== regla) el.textContent = regla;
 }
 function construirPagines() {
   ajustarImpressio();
   const pag = $('pagines');
   const previ = document.body.classList.contains('previsualitzant');
+  const scroll = pag.scrollTop;
   pag.innerHTML = '';
-  if (!previ) pag.classList.add('construint');
+  pag.classList.add('construint');        // es mesura sense el zoom de la vista prèvia, com a la impressora
+  if (pasActual === 3) {
+    construirPaginesEstructura(); embolcallarGrup('est');
+    construirPaginesDiag(); embolcallarGrup('diag');
+    pag.classList.remove('construint');
+    paginesPendents = false;
+    pag.scrollTop = scroll;
+    infoFulls();
+    return;
+  }
   if (modeActual === 'est') {
     construirPaginesEstructura();
     pag.classList.remove('construint');
@@ -1851,6 +1993,12 @@ function construirPagines() {
     if (!pag.children.length && previ) pag.innerHTML = '<p style="color:#fff;text-align:center">Encara no hi ha lletra ni estructura.</p>';
     return;
   }
+  construirPaginesDiag();
+  pag.classList.remove('construint');
+  paginesPendents = false;
+  if (!pag.children.length && previ) pag.innerHTML = '<p style="color:#fff;text-align:center">Encara no hi ha cap diagrama.</p>';
+}
+function construirPaginesDiag() {
   const colors = mapaColors();
   paginesGuitarra(guitarraVisible(items.filter(i => i.inst === 'guitarra' && !esTab(i))), colors);
   paginesFlux(items.filter(esTab), 'guitarra');
@@ -1860,15 +2008,53 @@ function construirPagines() {
   if ($('opt-ritmica').checked && baix.length && bat.length) paginesRitmica(baix, bat);
   else { paginesFlux(baix, 'baix'); paginesBateria(bat); }
   paginesFlux(items.filter(i => i.inst === 'saxo'), 'saxo');
-  pag.classList.remove('construint');
-  paginesPendents = false;
-  if (!pag.children.length && previ) pag.innerHTML = '<p style="color:#fff;text-align:center">Encara no hi ha cap diagrama.</p>';
 }
-function togglePrevisualitzar() {
-  const on = document.body.classList.toggle('previsualitzant');
-  $('btn-previsualitzar').innerHTML = on ? 'Tornar a editar' : 'Vista prèvia A4';
-  if (on) construirPagines();
+// Pas 3: les pàgines que s'acaben de fer van a un grup amb el seu títol
+const GRUPS_FULLS = {
+  est: { titol: 'Per a tota la banda', desc: 'Lletra i estructura', mida: 'A4 vertical', buit: 'Encara no hi ha lletra ni estructura.', pas: 1, nomPas: 'Cançó' },
+  diag: { titol: 'Per a cada instrument', desc: 'Diagrames, tablatures i patrons', mida: 'A4 horitzontal', buit: 'Encara no hi ha cap diagrama.', pas: 2, nomPas: 'Instruments' }
+};
+function embolcallarGrup(g) {
+  const pag = $('pagines'), G = GRUPS_FULLS[g];
+  const solts = [...pag.children].filter(el => !el.classList.contains('grup-fulls'));
+  const n = solts.filter(el => el.classList.contains('pagina')).length;
+  const grup = document.createElement('section');
+  grup.className = 'grup-fulls'; grup.dataset.grup = g;
+  grup.innerHTML = `<div class="grup-cap"><h2>${G.titol}</h2><span>${G.desc} · ${G.mida}${n ? ' · ' + n + (n === 1 ? ' pàgina' : ' pàgines') : ''}</span></div><div class="grup-pagines"></div>`;
+  const dins = grup.querySelector('.grup-pagines');
+  solts.forEach(el => dins.appendChild(el));
+  if (!n) dins.innerHTML = `<p class="grup-buit">${G.buit} <button type="button" class="link-btn" onclick="anarPas(${G.pas})">Ves al pas ${G.pas}, ${G.nomPas}</button></p>`;
+  pag.appendChild(grup);
 }
+function infoFulls() {
+  ['est', 'diag'].forEach(g => {
+    const n = $('pagines').querySelectorAll(`.grup-fulls[data-grup="${g}"] .pagina`).length;
+    const b = $('btn-imp-' + g); if (b) b.disabled = !n;
+    const i = $('info-imp-' + g);
+    if (i) i.textContent = n ? `${n} ${n === 1 ? 'pàgina' : 'pàgines'} · ${GRUPS_FULLS[g].mida}` : GRUPS_FULLS[g].buit;
+  });
+}
+let grupImpressio = null;
+function imprimirGrup(g) {
+  if (g === 'est' ? !estTeContingut() : !items.length) { alert(g === 'est' ? "Escriu la lletra o afegeix alguna part abans d'imprimir." : "Afegeix algun diagrama abans d'imprimir."); return; }
+  clearTimeout(tempsPagines);
+  if (paginesPendents) construirPagines();
+  grupImpressio = g;
+  document.body.classList.remove('imprimint-est', 'imprimint-diag');
+  document.body.classList.add('imprimint-' + g);
+  ajustarImpressio();
+  const imgs = Array.from($('pagines').querySelectorAll(`.grup-fulls[data-grup="${g}"] img`));
+  Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })))
+    .then(() => setTimeout(() => window.print(), 50));
+}
+function acabarImpressio() {
+  if (!grupImpressio) return;
+  document.body.classList.remove('imprimint-est', 'imprimint-diag');
+  grupImpressio = null;
+  ajustarImpressio();
+}
+window.addEventListener('afterprint', acabarImpressio);
+function togglePrevisualitzar() { anarPas(pasActual === 3 ? (modeActual === 'est' ? 1 : 2) : 3); }
 function imprimirAra() {
   if (modeActual === 'est' ? !estTeContingut() : !items.length) { alert(modeActual === 'est' ? "Escriu la lletra o afegeix alguna part abans d'imprimir." : "Afegeix algun diagrama abans d'imprimir."); return; }
   clearTimeout(tempsPagines);
@@ -1880,7 +2066,15 @@ function imprimirAra() {
 }
 let paginesPendents = true, tempsPagines = null;
 function programarPagines() { paginesPendents = true; clearTimeout(tempsPagines); tempsPagines = setTimeout(() => { construirPagines(); }, 250); }
-window.addEventListener('beforeprint', () => { if (paginesPendents) construirPagines(); });
+window.addEventListener('beforeprint', () => {
+  if (paginesPendents) construirPagines();
+  // Cmd+P al pas 3 sense haver triat: no es poden barrejar orientacions, així que n'imprimim un grup
+  if (pasActual === 3 && !grupImpressio) {
+    grupImpressio = items.length ? 'diag' : 'est';
+    document.body.classList.add('imprimint-' + grupImpressio);
+    ajustarImpressio();
+  }
+});
 
 /* =========================================================
    CATÀLEGS
@@ -2139,7 +2333,7 @@ function aturarBateria() {
   if (finalBateriaId !== null) { Tone.Transport.clear(finalBateriaId); finalBateriaId = null; }
   if (drumSeq) { drumSeq.dispose(); drumSeq = null; }
   document.querySelectorAll('#sequencer-editor .drum-col').forEach(c => c.classList.remove('playing'));
-  $('btn-play-bat').innerHTML = '▶️ Escoltar';
+  $('btn-play-bat').innerHTML = 'Escoltar';
   isPlayingBat = false;
 }
 function updateTempo(v) {
@@ -3004,7 +3198,7 @@ function aturarAudioMelodia() {
   Tone.Transport.stop(); Tone.Transport.cancel(0); tallarSoEnSec();
   if (finalMelodiaId !== null) { Tone.Transport.clear(finalMelodiaId); finalMelodiaId = null; }
   if (melodiaTonePart) { melodiaTonePart.dispose(); melodiaTonePart = null; }
-  $('btn-play-melodia').innerHTML = '▶️ Escoltar';
+  $('btn-play-melodia').innerHTML = 'Escoltar';
   isMelodiaPlaying = false;
 }
 
@@ -3310,7 +3504,7 @@ function togglePlayEstructura(nomesPart) {
     estTonePart._part = nomesPart;
     Tone.Transport.start();
     isEstPlaying = true;
-    $('btn-play-est').innerHTML = 'Aturar';
+    $('btn-play-est').innerHTML = 'Aturar'; marcarEscoltar(true);
     botonsPartSo(nomesPart);
     estInfoBase = prog; estInfoSo();
     estatBateria();
@@ -3329,7 +3523,7 @@ function aturarEstructura() {
   if (estFiId !== null) { Tone.Transport.clear(estFiId); estFiId = null; }
   if (estTonePart) { estTonePart.dispose(); estTonePart = null; }
   document.querySelectorAll('#est-parts .sonant').forEach(el => el.classList.remove('sonant'));
-  $('btn-play-est').innerHTML = '▶️ Escoltar la cançó';
+  $('btn-play-est').innerHTML = 'Escoltar la cançó'; marcarEscoltar(false);
   botonsPartSo(null);
   isEstPlaying = false;
 }
@@ -3442,20 +3636,69 @@ function colorGrau(nom, ton, perText) {
 }
 
 /* ---- Mode (pestanyes) ---- */
+let pasActual = 1;
 function canviarMode(m) {
-  if (typeof aturarEstructura === 'function') aturarEstructura();
   modeActual = m;
-  ajustarImpressio();
+  pasActual = m === 'est' ? 1 : 2;
+  document.body.classList.remove('pas-fulls', 'previsualitzant');
   document.body.classList.toggle('mode-est', m === 'est');
-  $('tab-diag').classList.toggle('actiu', m === 'diag');
-  $('tab-est').classList.toggle('actiu', m === 'est');
-  $('ajuda-imprimir').innerHTML = m === 'est'
-    ? 'Al diàleg d\'impressió tria <b>A4</b>, orientació <b>vertical</b> i marges <b>cap</b>/per defecte.'
-    : 'Al diàleg d\'impressió tria <b>A4</b>, orientació <b>horitzontal</b> i marges <b>cap</b>/per defecte.';
+  document.body.classList.toggle('mode-diag', m !== 'est');
+  marcarPassos();
+  ajustarImpressio();
   if (m === 'est') estRender();
   programarPagines();
-  if (document.body.classList.contains('previsualitzant')) construirPagines();
 }
+function anarPas(n) {
+  tancarMenuArxiu();
+  window.scrollTo(0, 0);           // al mòbil la pàgina sencera fa scroll
+  if (n !== 3) { canviarMode(n === 1 ? 'est' : 'diag'); $('workspace').scrollTop = 0; return; }
+  pasActual = 3;
+  document.body.classList.remove('mode-est', 'mode-diag');
+  document.body.classList.add('pas-fulls', 'previsualitzant');
+  marcarPassos();
+  construirPagines();
+}
+function marcarPassos() {
+  [1, 2, 3].forEach(k => {
+    const b = $('pas-' + k); if (!b) return;
+    b.classList.toggle('actiu', k === pasActual);
+    if (k === pasActual) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+}
+// Escoltar des de la capçalera: la base de la cançó (estructura del pas 1)
+const ICO_PLAY = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+const ICO_ATURA = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M2 2h10v10H2z" fill="currentColor"/></svg>';
+function marcarEscoltar(on) {
+  const b = $('cap-escoltar'); if (!b) return;
+  b.innerHTML = on ? ICO_ATURA + 'Aturar' : ICO_PLAY + 'Escoltar';
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function escoltarDesDeCap() {
+  if (isEstPlaying) { aturarEstructura(); return; }
+  if (!estructura.parts.length) { avis("Per escoltar la cançó, primer escriu-ne l'estructura amb els acords al pas 1, Cançó.", 5000); return; }
+  togglePlayEstructura();
+}
+// Menú Arxiu
+function obrirMenuArxiu(ev) {
+  ev.stopPropagation();
+  const m = $('menu-arxiu'), obert = m.hidden;
+  m.hidden = !obert;
+  $('cap-arxiu-btn').setAttribute('aria-expanded', obert ? 'true' : 'false');
+  if (obert) { const p = m.querySelector('button:not([style*="none"])'); if (p) p.focus(); }
+}
+function tancarMenuArxiu() {
+  const m = $('menu-arxiu'); if (!m || m.hidden) return;
+  m.hidden = true; $('cap-arxiu-btn').setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.cap-arxiu')) tancarMenuArxiu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu-arxiu').hidden) { tancarMenuArxiu(); $('cap-arxiu-btn').focus(); } });
+// La barra dels passos va just a sota de la capçalera de Rockin, que fa l'alçada que fa
+function ajustarAltCap() {
+  const c = document.querySelector('.topbar');
+  const h = c ? Math.round(c.getBoundingClientRect().bottom) : 56;
+  if (h > 0) document.documentElement.style.setProperty('--alt-cap', h + 'px');
+}
+window.addEventListener('resize', ajustarAltCap);
 
 /* ---- Editor ---- */
 function estLlegirCamps() {
@@ -4097,7 +4340,7 @@ function arreglarEntitats(el) {
   try { el.setSelectionRange(Math.min(pos, net.length), Math.min(pos, net.length)); } catch (e) { }
   return true;
 }
-function avisEntitats() { avis('✅ He arreglat els accents que venien escrits com a codi (&eacute; → é).', 6000); }
+function avisEntitats() { avis('He arreglat els accents que venien escrits com a codi (&eacute; → é).', 6000); }
 function analitzarXifrat(text) {
   text = desferEntitatsText(text);
   const alias = {};                     // marques numerades (1a), 2)…) → nom de la part
@@ -4212,7 +4455,7 @@ function aplicarImportacio(r, titol, artista) {
   r.acords.forEach(a => { const b = acordBasic(a); if (b && !basics.includes(b)) basics.push(b); });
   $('acordsInput').value = basics.join(' ');
   $('ordreInput').value = '';
-  $('titolMostrat').innerText = textCapcalera() || 'TÍTOL DE LA CANÇÓ';
+  posarTitolMostrat(textCapcalera() || 'TÍTOL DE LA CANÇÓ');
   if (basics.length) omplirDesDeAcords(); else renderTot();
   if (modeActual === 'est') estRender();
   desar();
@@ -4461,7 +4704,7 @@ function carregarEstat(e) {
   // (les N cordes més greus) passa a ser la màscara de cada acord de guitarra
   const llegat = parseInt(o.tapar) || 0;
   if (llegat) items.forEach(it => { if (it.inst === 'guitarra' && !it.tapar) it.tapar = textMascara(mascaraTapar(llegat)); });
-  $('titolMostrat').innerText = textCapcalera() || 'TÍTOL DE LA CANÇÓ';
+  posarTitolMostrat(textCapcalera() || 'TÍTOL DE LA CANÇÓ');
   renderTot();
   if (codisArreglats) avisEntitats();
   return true;
@@ -4650,7 +4893,7 @@ function netejarTot() {
   nivellCanco = ''; idiomaCanco = '';
   celleta = 0; omplirSelectsCelleta(); $('celleta-ajuda').style.display = 'none';
   ['titolInput', 'artistaInput', 'acordsInput', 'ordreInput'].forEach(id => $(id).value = '');
-  $('titolMostrat').innerText = 'TÍTOL DE LA CANÇÓ';
+  posarTitolMostrat('TÍTOL DE LA CANÇÓ');
   ultimaSessio = null;
   try { localStorage.removeItem(CLAU_LOCAL); } catch (e) { }   // si no, en recarregar tornaria
   $('btn-recuperar').style.display = 'none';
@@ -4662,7 +4905,7 @@ function netejarTot() {
   omplirSelectsCelleta();
   omplirSelectsCompassos();
   ['titolInput', 'artistaInput', 'acordsInput', 'ordreInput', 'marcaPeuInput', 'marcaPeuEst'].forEach(id => $(id).value = '');
-  $('titolMostrat').innerText = 'TÍTOL DE LA CANÇÓ';
+  posarTitolMostrat('TÍTOL DE LA CANÇÓ');
   // Si es recarrega la pàgina (o es tanca el navegador sense voler), tornem a
   // deixar la cançó tal com estava. Per començar de zero hi ha «Netejar tot».
   let desada = null;
@@ -4676,9 +4919,14 @@ function netejarTot() {
   }
   if (!recuperada) renderTot();
   renderMarca();
+  ajustarAltCap(); if (document.fonts) document.fonts.ready.then(ajustarAltCap);
+  window.addEventListener('load', ajustarAltCap);
+  marcarEscoltar(false);
+  posarTitolMostrat(textCapcalera() || 'TÍTOL DE LA CANÇÓ');
+  if (!document.body.matches('.mode-est, .mode-diag')) canviarMode(recuperada ? modeActual : 'est');
   if (recuperada) {
     const nom = textCapcalera();
-    avis(`↩️ Hem recuperat ${nom ? '«' + nom + '»' : 'la cançó que tenies'}. Per començar de zero, fes «Començar de nou».`, 7000);
+    avis(`Hem recuperat ${nom ? '«' + nom + '»' : 'la cançó que tenies'}. Per començar de zero, fes «Començar de nou».`, 7000);
   }
 })();
 </script>
